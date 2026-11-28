@@ -29,6 +29,9 @@ enum ActivityKind {
   leavingChosen,
   mealEditsAllowed,
   mealEditsStopped,
+  settingOn,
+  settingOff,
+  fixedCostsSet,
 }
 
 /// One change to the hostel, as every member sees it in its history.
@@ -139,6 +142,9 @@ class Activity {
         'stopped',
         "$memberName's past meal edits",
       ),
+      ActivityKind.settingOn => (actorName, 'turned on', subject),
+      ActivityKind.settingOff => (actorName, 'turned off', subject),
+      ActivityKind.fixedCostsSet => (actorName, 'changed', 'Rent & Bills'),
     };
   }
 

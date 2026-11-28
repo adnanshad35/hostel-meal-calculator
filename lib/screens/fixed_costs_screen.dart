@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../services/activity_log.dart';
 import '../services/error_messages.dart';
 import '../services/fixed_costs.dart';
 import '../services/monthly_calculator.dart';
@@ -117,6 +119,9 @@ class _FixedCostsScreenState extends State<FixedCostsScreen> {
     return null;
   }
 
+  static String _text(double value) =>
+      value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(2);
+
   static double _amount(TextEditingController controller) {
     return double.tryParse(controller.text.trim()) ?? 0;
   }
@@ -155,15 +160,41 @@ class _FixedCostsScreenState extends State<FixedCostsScreen> {
     try {
       final monthKey = MonthlyCalculator.monthKey(widget.month);
 
-      await _monthlySettings.doc(monthKey).set({
-        'rents': rents,
-        'sharedBills': bills,
-        'minimumMeals': widget.minimumMeals,
-        'shopDue': widget.shopDue,
-        'monthKey': monthKey,
-        'updatedBy': FirebaseAuth.instance.currentUser!.uid,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      final batch = FirebaseFirestore.instance.batch()
+        ..set(_monthlySettings.doc(monthKey), {
+          'rents': rents,
+          'sharedBills': bills,
+          'minimumMeals': widget.minimumMeals,
+          'shopDue': widget.shopDue,
+          'monthKey': monthKey,
+          'updatedBy': FirebaseAuth.instance.currentUser!.uid,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+
+      // Recorded in Accountability when the figures changed, since
+      // they change every member's fixed costs.
+      final rentTotal = rents.values.fold<double>(0, (a, b) => a + b);
+      final billTotal = bills.fold<double>(
+        0,
+        (total, bill) => total + (bill['amount'] as double),
+      );
+      final changed =
+          !mapEquals(rents, widget.rents) ||
+          !listEquals(
+            [for (final bill in bills) '${bill['name']}|${bill['amount']}'],
+            [for (final bill in widget.bills) '${bill.name}|${bill.amount}'],
+          );
+      if (changed) {
+        ActivityLog.addTo(
+          batch,
+          widget.groupId,
+          kind: ActivityKind.fixedCostsSet,
+          day: monthKey,
+          details: 'Rent ৳${_text(rentTotal)} · Bills ৳${_text(billTotal)}',
+        );
+      }
+
+      await batch.commit();
 
       if (!mounted) return;
       Navigator.of(context).pop();

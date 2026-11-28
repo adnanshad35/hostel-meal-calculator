@@ -240,6 +240,9 @@ class _ActivityRow extends StatelessWidget {
     ActivityKind.leavingChosen => Icons.rule_rounded,
     ActivityKind.mealEditsAllowed ||
     ActivityKind.mealEditsStopped => Icons.edit_calendar_outlined,
+    ActivityKind.settingOn => Icons.toggle_on_outlined,
+    ActivityKind.settingOff => Icons.toggle_off_outlined,
+    ActivityKind.fixedCostsSet => Icons.home_work_outlined,
   };
 
   /// The day the change was for, such as "For 20 Oct", when it was for

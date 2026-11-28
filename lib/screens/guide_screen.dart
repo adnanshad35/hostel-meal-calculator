@@ -269,7 +269,9 @@ const guideSections = [
       (
         'What It Records',
         'Who did what and when, with the old and new figures, such as '
-            '{g:Lunch 1 → 2}.',
+            '{g:Lunch 1 → 2}: meals, expenses, rent and bills, and the '
+            'switches that change the figures or who can enter them. '
+            'Display options such as Month Trend are not recorded.',
       ),
       (
         'Colours',
