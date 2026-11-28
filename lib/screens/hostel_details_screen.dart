@@ -10,6 +10,7 @@ import '../services/activity_log.dart';
 import '../services/duty_roster.dart';
 import '../services/group_member_service.dart';
 import '../services/hostel_settings.dart';
+import '../services/meal_edit_access.dart';
 import '../services/member_departure_service.dart';
 import '../services/month_rules.dart';
 import '../services/subscription_service.dart';
@@ -52,6 +53,9 @@ class _HostelDetailsScreenState extends State<HostelDetailsScreen> {
 
   Set<String> _admins = {};
   String _inviteCode = '';
+
+  /// The hostel document, for the members' meal edit permissions.
+  Map<String, dynamic>? _groupData;
   DutyRoster _roster = const DutyRoster([]);
 
   /// App users in the hostel. Members without the app are not counted.
@@ -101,6 +105,7 @@ class _HostelDetailsScreenState extends State<HostelDetailsScreen> {
             _appUserIds = Set<String>.from(memberIds);
             _inviteCode = snapshot.data()?['inviteCode'] as String? ?? '';
             _roster = DutyRoster.fromGroupData(snapshot.data());
+            _groupData = snapshot.data();
           });
         }, onError: (_) {});
   }
@@ -428,6 +433,10 @@ class _HostelDetailsScreenState extends State<HostelDetailsScreen> {
   Future<void> _showAppUserOptions(GroupMember member) async {
     final isMemberAdmin = _admins.contains(member.id);
     final isCurrentUser = member.id == _currentUserId;
+    // Only needed while Edit Their Entries is off for everyone.
+    final access = MealEditAccess.of(_groupData, member.id);
+    final offersMealEdits = !isMemberAdmin && !access.membersCanEdit;
+    final hasMealEdits = access.hasGrantAt(DateTime.now());
 
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -448,6 +457,18 @@ class _HostelDetailsScreenState extends State<HostelDetailsScreen> {
                   leading: const Icon(Icons.admin_panel_settings_outlined),
                   title: const Text('Make Administrator'),
                   onTap: () => Navigator.of(sheetContext).pop('promote'),
+                ),
+              if (offersMealEdits)
+                ListTile(
+                  leading: const Icon(Icons.edit_calendar_outlined),
+                  title: Text(
+                    hasMealEdits
+                        ? 'Stop Past Meal Edits'
+                        : 'Allow Past Meal Edits for 1 Day',
+                  ),
+                  onTap: () =>
+                      Navigator.of(sheetContext)
+                          .pop(hasMealEdits ? 'stopEdits' : 'allowEdits'),
                 ),
               if (!isCurrentUser)
                 ListTile(
@@ -475,6 +496,19 @@ class _HostelDetailsScreenState extends State<HostelDetailsScreen> {
         await _changeAdminRole(member, makeAdmin: true);
       case 'demote':
         await _changeAdminRole(member, makeAdmin: false);
+      case 'allowEdits' || 'stopEdits':
+        final allow = action == 'allowEdits';
+        await _run(
+          () => MealEditAccessService.setGrant(
+            groupId: widget.groupId,
+            memberId: member.id,
+            memberName: member.name,
+            allow: allow,
+          ),
+          successMessage: allow
+              ? '${member.name} can edit past meals until this time tomorrow.'
+              : '${member.name} can edit only today\'s meal again.',
+        );
       case 'remove':
         await _removeMember(member);
     }

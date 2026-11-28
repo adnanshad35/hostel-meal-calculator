@@ -321,7 +321,10 @@ const guideSections = [
       (
         'Member Permissions',
         'Whether members can {b:Add Meals}, {b:Add Expenses}, and {b:Edit '
-            'Their Entries} afterwards.',
+            'Their Entries} afterwards. With {b:Edit Their Entries} off, '
+            'members change only today\'s meal; to let one member fix past '
+            'days, tap them in {b:Hostel Details} and choose {b:Allow Past '
+            'Meal Edits for 1 Day}.',
       ),
       (
         'Balance Options',

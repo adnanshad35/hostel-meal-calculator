@@ -10,6 +10,7 @@ import '../services/error_messages.dart';
 import '../services/group_member_service.dart';
 import '../services/meal_cancellation.dart';
 import '../services/meal_cancellation_service.dart';
+import '../services/meal_edit_access.dart';
 import '../services/meal_plan.dart';
 import '../services/meal_plan_service.dart';
 import '../services/month_archive.dart';
@@ -418,6 +419,9 @@ class _MealFormDialogState extends State<_MealFormDialog> {
   bool _isSaving = false;
   bool _hasEntry = false;
 
+  /// Which days this member may enter; everything until it loads.
+  MealEditAccess _access = MealEditAccess.open;
+
   /// True when an admin cancelled that meal of the selected day for
   /// everyone. It cannot be entered, and an entry keeps what it had.
   bool _isLunchCancelled = false;
@@ -455,9 +459,16 @@ class _MealFormDialogState extends State<_MealFormDialog> {
 
     if (widget.isAdmin) {
       _watchMembers();
+    } else {
+      _loadAccess();
     }
 
     _loadEntry();
+  }
+
+  Future<void> _loadAccess() async {
+    final access = await MealEditAccessService.fetch(widget.groupId);
+    if (mounted) setState(() => _access = access);
   }
 
   @override
@@ -763,10 +774,16 @@ class _MealFormDialogState extends State<_MealFormDialog> {
   Future<void> _selectDate() async {
     final now = DateTime.now();
 
+    final firstDate = widget.isAdmin
+        ? MonthLock.firstEditableDay(now)
+        : _access.firstDay(MonthLock.firstEditableDay(now), now);
+
     final selected = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: MonthLock.firstEditableDay(now),
+      initialDate: _selectedDate.isBefore(firstDate)
+          ? firstDate
+          : _selectedDate,
+      firstDate: firstDate,
       lastDate: _lastDate(now),
       helpText: 'Select a meal date',
     );
@@ -844,11 +861,22 @@ class _MealFormDialogState extends State<_MealFormDialog> {
       return;
     }
 
-    // A saved entry may be changed only while the admins allow it.
-    if (_hasEntry && !await ensureMemberMayEdit(context, widget.groupId)) {
+    // With Edit Their Entries off, a member enters only today and
+    // later, unless an admin let them edit earlier days.
+    final access = await MealEditAccessService.fetch(widget.groupId);
+    if (!mounted) return;
+    _access = access;
+    if (!access.canEditDay(_selectedDate, DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Only today\'s meal can be changed. Ask an admin to allow '
+            'editing past days.',
+          ),
+        ),
+      );
       return;
     }
-    if (!mounted) return;
 
     final confirmed = await _confirmLargeQuantity();
 
@@ -1243,6 +1271,10 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
   late Stream<MonthRules> _rules;
   late final Stream<MemberMealPlan> _plan;
 
+  /// Which days can be tapped to enter; everything until it loads.
+  MealEditAccess _access = MealEditAccess.open;
+  StreamSubscription<MealEditAccess>? _accessSubscription;
+
   @override
   void initState() {
     super.initState();
@@ -1252,6 +1284,16 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
     _meals = MonthRecords.meals(widget.groupId, _month).snapshots();
     _rules = MonthRulesService.watch(widget.groupId, _month);
     _plan = MealPlanService.watch(widget.groupId, widget.currentUserId);
+    _accessSubscription = MealEditAccessService.watch(widget.groupId)
+        .listen((access) {
+          if (mounted) setState(() => _access = access);
+        }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _accessSubscription?.cancel();
+    super.dispose();
   }
 
   void _showMonth(DateTime month) {
@@ -1382,7 +1424,8 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
         // still open: last month stays open for the first week.
         final canEdit =
             isEditableMonth(_month) &&
-            (!isCurrentMonth(_month) || day <= now.day);
+            (!isCurrentMonth(_month) || day <= now.day) &&
+            _access.canEditDay(DateTime(_month.year, _month.month, day), now);
 
         void edit() {
           showMealForm(

@@ -86,6 +86,28 @@ service cloud.firestore {
       );
     }
 
+    // Today in Bangladesh time, as YYYY-MM-DD, like a meal's dateKey.
+    function todayKey() {
+      let now = localNow();
+      return string(now.year()) + '-'
+        + (now.month() < 10 ? '0' : '') + string(now.month()) + '-'
+        + (now.day() < 10 ? '0' : '') + string(now.day());
+    }
+
+    // With Edit Their Entries on, a member enters and changes their
+    // meals on any open day, as always. With it off, only today and
+    // later, unless an admin let them edit earlier days, until the
+    // time saved for them in `mealEditGrants`. Admins always can.
+    function mayEditMealDay(groupId, data) {
+      let group = get(/databases/$(database)/documents/groups/$(groupId)).data;
+
+      return isGroupAdmin(groupId)
+        || group.get('settings', {}).get('membersCanEdit', true) != false
+        || data.dateKey >= todayKey()
+        || group.get('mealEditGrants', {})
+          .get(request.auth.uid, request.time) > request.time;
+    }
+
     // Months before last month keep only their summary; their records
     // are cleared once it is saved, so an admin may delete them.
     function isSummaryOnlyMonth(index) {
@@ -313,12 +335,13 @@ service cloud.firestore {
             request.resource.data.userId == request.auth.uid
             || isGroupAdmin(groupId)
           )
+          && mayEditMealDay(groupId, request.resource.data)
           && isOpenMonth(mealMonth(request.resource.data));
 
         allow update: if isGroupMember(groupId)
           && isHostelActive(groupId)
           && membersMay(groupId, 'membersCanAddMeals')
-          && membersMay(groupId, 'membersCanEdit')
+          && mayEditMealDay(groupId, resource.data)
           && request.resource.data.userId
             == resource.data.userId
           && request.resource.data.dateKey
@@ -337,7 +360,7 @@ service cloud.firestore {
               || (
                 isGroupMember(groupId)
                 && membersMay(groupId, 'membersCanAddMeals')
-                && membersMay(groupId, 'membersCanEdit')
+                && mayEditMealDay(groupId, resource.data)
                 && resource.data.userId == request.auth.uid
               )
             )

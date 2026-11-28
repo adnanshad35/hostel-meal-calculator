@@ -96,8 +96,10 @@ class HostelSettings {
   /// When off, only admins enter and change expenses.
   final bool membersCanAddExpenses;
 
-  /// When off, a member enters a meal or an expense once and cannot
-  /// change it afterwards. Admins always can.
+  /// When off, a member enters an expense once and cannot change it
+  /// afterwards, and enters or changes only today's meals and later,
+  /// unless an admin lets them edit earlier days (see
+  /// `MealEditAccess`). Admins always can.
   final bool membersCanEdit;
 
   /// When off, the hostel settles meals only: rent and shared bills
