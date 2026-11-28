@@ -52,3 +52,7 @@ hostelmate-source.zip
 
 # Firebase deploy cache
 .firebase/
+
+# Local assistant notes
+CLAUDE.md
+.claude/
