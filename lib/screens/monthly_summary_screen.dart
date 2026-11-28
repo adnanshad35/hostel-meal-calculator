@@ -1042,6 +1042,8 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
             sharedBills: sharedBills,
             billShare: billShare,
             monthOnlyCosts: monthOnlyCosts,
+            monthName: _monthName(_selectedMonth),
+            sharers: result.members.where((member) => !member.isFormer).length,
             carriedFrom: carriedFrom,
             onCopy: hasFixedCosts
                 ? () => _copyFixedCosts(
@@ -1729,13 +1731,17 @@ String _mealBalanceText(int amount) => amount > 0
 
 /// One member's line in a [_TableCard].
 class _TableLine {
-  const _TableLine(this.name, this.cells, {this.lastColor});
+  const _TableLine(this.name, this.cells, {this.lastColor, this.onTap});
 
   final String name;
   final List<String> cells;
 
   /// For the last cell, such as red for Pay.
   final Color? lastColor;
+
+  /// Shows how the line's figures were worked out; null when it cannot
+  /// be tapped.
+  final VoidCallback? onTap;
 }
 
 /// A card with a tinted header in [color], column labels, and one line
@@ -1830,20 +1836,23 @@ class _TableCard extends StatelessWidget {
             ),
             const Divider(height: 1),
             for (final (index, line) in lines.indexed)
-              Container(
-                color: index.isOdd ? AppTheme.surfaceSoft : null,
-                child: _tableRow(
-                  name: line.name,
-                  cells: line.cells,
-                  style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  lastStyle: TextStyle(
-                    color: line.lastColor ?? AppTheme.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
+              Material(
+                color: index.isOdd ? AppTheme.surfaceSoft : Colors.transparent,
+                child: InkWell(
+                  onTap: line.onTap,
+                  child: _tableRow(
+                    name: line.name,
+                    cells: line.cells,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    lastStyle: TextStyle(
+                      color: line.lastColor ?? AppTheme.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -1900,6 +1909,8 @@ class _FixedCostsCard extends StatelessWidget {
     required this.sharedBills,
     required this.billShare,
     required this.monthOnlyCosts,
+    required this.monthName,
+    required this.sharers,
     required this.carriedFrom,
     required this.onCopy,
     required this.onEdit,
@@ -1912,6 +1923,75 @@ class _FixedCostsCard extends StatelessWidget {
 
   /// Bought for this month only, each with who paid.
   final List<MonthOnlyCost> monthOnlyCosts;
+
+  final String monthName;
+
+  /// How many members share the bills: everyone but former members.
+  final int sharers;
+
+  /// "(৳150 ÷ 3)".
+  String _split(double total) => '(৳${_amountText(total)} ÷ $sharers)';
+
+  /// How [settlement]'s figures were worked out, line by line.
+  void _showBreakdown(BuildContext context, MemberSettlement settlement) {
+    final shares = settlement.billShare > 0 || settlement.monthOnlyShare > 0;
+    final lines = <(String, String)>[
+      if (settlement.rent > 0) ('Rent', '৳${_amountText(settlement.rent)}'),
+      if (shares)
+        for (final bill in sharedBills)
+          (
+            '${bill.name.isEmpty ? 'Bill' : bill.name}  ${_split(bill.amount)}',
+            '৳${_amountText(bill.amount / sharers)}',
+          ),
+      if (shares)
+        for (final cost in monthOnlyCosts)
+          (
+            '${cost.item}  ${_split(cost.amount)}',
+            '৳${_amountText(cost.amount / sharers)}',
+          ),
+      for (final cost in monthOnlyCosts)
+        if (cost.memberId == settlement.id)
+          ('Paid for ${cost.item}', '−৳${_amountText(cost.amount)}'),
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${settlement.name} · $monthName',
+                style: const TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (lines.isEmpty)
+                const Text(
+                  'Nothing to pay',
+                  style: TextStyle(color: AppTheme.textSecondary),
+                ),
+              for (final (label, value) in lines)
+                _BillLine(label: label, value: value),
+              const Divider(height: 20),
+              _BillLine(
+                label: settlement.fixedTotal < 0 ? 'Gets Back' : 'Total',
+                value: '৳${_amountText(settlement.fixedTotal.abs())}',
+                isStrong: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// The month the figures were saved in, when not this one.
   final String? carriedFrom;
@@ -1992,7 +2072,9 @@ class _FixedCostsCard extends StatelessWidget {
       if (monthOnlyCosts.isNotEmpty) ...[
         const Divider(height: 12),
         _BillLine(
-          label: 'Each Member',
+          label:
+              'Each Member  '
+              '${_split(FixedCostsCalculator.totalMonthOnly(monthOnlyCosts))}',
           value: '৳${_amountText(share)}',
           isStrong: true,
         ),
@@ -2076,7 +2158,7 @@ class _FixedCostsCard extends StatelessWidget {
                   '৳${_amountText(settlement.billShare)}',
                   if (hasMonthOnly) _signedText(settlement.monthOnly),
                   _signedText(settlement.fixedTotal),
-                ]),
+                ], onTap: () => _showBreakdown(context, settlement)),
             ],
     );
   }
