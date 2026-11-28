@@ -103,6 +103,12 @@ const guideSections = [
             'turns lunch or dinner off for everyone that day. It shows '
             '{r:Off} and counts as no meal. The next day is on again.',
       ),
+      (
+        'Meal Times',
+        'Today\'s lunch counts from 11 AM and dinner from 3 PM. Until then '
+            'they are grey on the home screen and not in the totals, the '
+            'meal rate or the balances, so you can still change them.',
+      ),
     ],
   ),
   GuideSection(
@@ -202,17 +208,19 @@ const guideSections = [
             'Initial Share and Shop Due. Tap it to see every manager.',
       ),
       (
-        'Fixed Costs',
+        'Rental & Extra Cost',
         'When it is on, admins set each member\'s rent and the shared '
-            'bills, such as Wi-Fi and electricity; bills are split equally. '
-            'Each member sees their rent, bills and total. The figures carry '
-            'on to the next month until an admin changes them.',
+            'bills, such as Wi-Fi and electricity; bills are split equally '
+            'and carry on to the next month until an admin changes them. '
+            'For something bought once, such as a broom, use {b:Only for '
+            'This Month}: who paid, what for and how much. It is split '
+            'equally, the payer gets it back, and it stays in its month.',
       ),
       (
-        'Meal + Fixed Cost',
-        'With Fixed Costs on, admins can also show each member\'s meal '
-            'balance and fixed cost together, and what they pay or collect '
-            'in all.',
+        'Meal + Rental & Extra',
+        'With Rental & Extra Cost on, admins can also show each member\'s '
+            'meal balance and rental cost together, and what they pay or '
+            'collect in all.',
       ),
       (
         'Month Trend',
@@ -259,7 +267,11 @@ const guideSections = [
       (
         'What It Records',
         'Who did what and when, with the old and new figures, such as '
-            '{g:Lunch 1 → 2}.',
+            '{g:Lunch 1 → 2}: meals, expenses, Rental & Extra Cost, and '
+            'figures such as Min Meals when they are saved, and turning Min '
+            'Meals, Shop Due or Rental & Extra Cost on or off, since that '
+            'changes balances. Permissions and options that only show or '
+            'hide something, such as Month Trend, are not recorded.',
       ),
       (
         'Colours',
@@ -321,13 +333,16 @@ const guideSections = [
       (
         'Member Permissions',
         'Whether members can {b:Add Meals}, {b:Add Expenses}, and {b:Edit '
-            'Their Entries} afterwards.',
+            'Their Entries} afterwards. With {b:Edit Their Entries} off, '
+            'members change only today\'s meal; to let one member fix past '
+            'days, tap them in {b:Hostel Details} and choose {b:Allow Past '
+            'Meal Edits for 1 Day}.',
       ),
       (
         'Balance Options',
-        'Switch {b:Min Meals}, {b:Shop Due}, {b:Initial Share}, {b:Fixed '
-            'Costs}, {b:Meal + Fixed Cost}, {b:Best Manager} and {b:Month '
-            'Trend} on or off, here or '
+        'Switch {b:Min Meals}, {b:Shop Due}, {b:Initial Share}, {b:Rental & '
+            'Extra Cost}, {b:Meal + Rental & Extra}, {b:Best Manager} and '
+            '{b:Month Trend} on or off, here or '
             'with {b:More Options} on the Balance page. A '
             'switch changes this month and the months after it; earlier '
             'months keep their figures. Initial Shares already added still '

@@ -8,6 +8,7 @@ import '../services/group_member_service.dart';
 import '../services/meal_cancellation.dart';
 import '../services/meal_plan.dart';
 import '../services/meal_plan_service.dart';
+import '../services/meal_times.dart';
 import '../services/month_records.dart';
 import '../services/month_rules.dart';
 import '../services/month_rules_service.dart';
@@ -405,13 +406,23 @@ class _MealLedgerScreenState extends State<MealLedgerScreen> {
     final dinnerOf = <String, double>{};
 
     byDay.forEach((day, meals) {
+      // Today's lunch and dinner count in the totals only once their
+      // time has come, and later days not yet.
+      final dateKey = MealPlans.dateKey(
+        DateTime(_month.year, _month.month, day),
+      );
+      final countsLunch = MealTimes.lunchCounts(dateKey, today);
+      final countsDinner = MealTimes.dinnerCounts(dateKey, today);
+
       meals.forEach((userId, meal) {
         if (!counts(day, meal)) return;
-
-        monthTotal += meal.total;
         if (meal.total > 0) markedDays.add(day);
-        lunchOf[userId] = (lunchOf[userId] ?? 0) + meal.lunch;
-        dinnerOf[userId] = (dinnerOf[userId] ?? 0) + meal.dinner;
+
+        final lunch = countsLunch ? meal.lunch : 0.0;
+        final dinner = countsDinner ? meal.dinner : 0.0;
+        monthTotal += lunch + dinner;
+        lunchOf[userId] = (lunchOf[userId] ?? 0) + lunch;
+        dinnerOf[userId] = (dinnerOf[userId] ?? 0) + dinner;
       });
     });
 
@@ -546,6 +557,7 @@ class _MealLedgerScreenState extends State<MealLedgerScreen> {
     bool Function(int day, _DayMeal meal) counts,
   ) {
     final days = byDay.keys.toList()..sort();
+    final now = DateTime.now();
     double lunch = 0;
     double dinner = 0;
 
@@ -554,8 +566,13 @@ class _MealLedgerScreenState extends State<MealLedgerScreen> {
       final meal = byDay[day]![_uid];
       if (meal == null || !counts(day, meal) || meal.total == 0) continue;
 
-      lunch += meal.lunch;
-      dinner += meal.dinner;
+      // The day shows what is entered; the total counts today's lunch
+      // and dinner only once their time has come.
+      final dateKey = MealPlans.dateKey(
+        DateTime(_month.year, _month.month, day),
+      );
+      if (MealTimes.lunchCounts(dateKey, now)) lunch += meal.lunch;
+      if (MealTimes.dinnerCounts(dateKey, now)) dinner += meal.dinner;
       rows.add((
         '$day ${_shortMonths[_month.month - 1]}'
             '${meal.isPlan ? '  Auto' : ''}'

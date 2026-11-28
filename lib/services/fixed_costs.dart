@@ -11,6 +11,82 @@ class SharedBill {
   Map<String, dynamic> toData() => {'name': name, 'amount': amount};
 }
 
+/// Something bought for the hostel for one month only, such as a broom
+/// or a bathroom light, and the member who paid for it.
+///
+/// Saved in its month's settings under [field], so it never carries on
+/// to the next month. Its amount is shared equally by the current
+/// members, like a bill, and the member who paid gets it back. It is
+/// never an expense, so it never changes the meal rate.
+class MonthOnlyCost {
+  const MonthOnlyCost({
+    required this.id,
+    required this.memberId,
+    required this.memberName,
+    required this.item,
+    required this.amount,
+    required this.dateKey,
+  });
+
+  /// The month settings field, as `{id: {memberId, memberName, item,
+  /// amount, dateKey}}`.
+  static const String field = 'monthOnlyCosts';
+
+  final String id;
+
+  /// Who paid for it.
+  final String memberId;
+  final String memberName;
+
+  /// What it was for, such as "Broom".
+  final String item;
+  final double amount;
+
+  /// The day it was added, as `YYYY-MM-DD`.
+  final String dateKey;
+
+  Map<String, dynamic> toData() => {
+    'memberId': memberId,
+    'memberName': memberName,
+    'item': item,
+    'amount': amount,
+    'dateKey': dateKey,
+  };
+
+  /// The month's entries in [settings], oldest first, ignoring
+  /// malformed ones.
+  static List<MonthOnlyCost> fromSettings(Map<String, dynamic>? settings) {
+    final saved = settings?[field];
+    if (saved is! Map) return const [];
+
+    final costs = <MonthOnlyCost>[];
+    saved.forEach((id, value) {
+      if (id is! String || value is! Map) return;
+
+      final amount = value['amount'];
+      final memberId = value['memberId'];
+      if (amount is! num || amount <= 0 || memberId is! String) return;
+
+      costs.add(
+        MonthOnlyCost(
+          id: id,
+          memberId: memberId,
+          memberName: value['memberName'] as String? ?? 'Member',
+          item: (value['item'] as String? ?? '').trim(),
+          amount: amount.toDouble(),
+          dateKey: value['dateKey'] as String? ?? '',
+        ),
+      );
+    });
+
+    costs.sort((a, b) {
+      final byDay = a.dateKey.compareTo(b.dateKey);
+      return byDay != 0 ? byDay : a.id.compareTo(b.id);
+    });
+    return costs;
+  }
+}
+
 /// What one member finally pays or receives for the month, once rent
 /// and shared bills are added to their meal balance.
 class MemberSettlement {
@@ -20,6 +96,8 @@ class MemberSettlement {
     required this.mealBalance,
     required this.rent,
     required this.billShare,
+    this.monthOnlyShare = 0,
+    this.paid = 0,
   });
 
   final String id;
@@ -32,8 +110,21 @@ class MemberSettlement {
   final double rent;
   final double billShare;
 
+  /// Their equal share of the month's [MonthOnlyCost]s, and what they
+  /// paid for them, which they get back.
+  final double monthOnlyShare;
+  final double paid;
+
+  /// Their share of the Only for This Month costs less what they paid;
+  /// negative when they paid more than their share.
+  double get monthOnly => monthOnlyShare - paid;
+
+  /// Rent, bills and Only for This Month together: what they owe, or,
+  /// when negative, what they get back.
+  double get fixedTotal => rent + billShare + monthOnly;
+
   /// Positive when the member should receive, negative when they owe.
-  double get exactTotal => mealBalance - rent - billShare;
+  double get exactTotal => mealBalance - fixedTotal;
 
   /// [exactTotal] rounded to a whole taka.
   int get finalTotal => exactTotal.round();
@@ -78,12 +169,33 @@ class FixedCostsCalculator {
     return totalBills(bills) / payers;
   }
 
+  static double totalMonthOnly(List<MonthOnlyCost> costs) {
+    return costs.fold<double>(0, (total, cost) => total + cost.amount);
+  }
+
+  /// Each current member's equal share of [costs].
+  static double monthOnlyShare({
+    required List<MemberCalculation> members,
+    required List<MonthOnlyCost> costs,
+  }) {
+    final payers = members.where((member) => !member.isFormer).length;
+    if (payers == 0) return 0;
+
+    return totalMonthOnly(costs) / payers;
+  }
+
   static List<MemberSettlement> settle({
     required List<MemberCalculation> members,
     required Map<String, double> rents,
     required List<SharedBill> bills,
+    List<MonthOnlyCost> monthOnly = const [],
   }) {
     final share = billShare(members: members, bills: bills);
+    final monthShare = monthOnlyShare(members: members, costs: monthOnly);
+    final paid = <String, double>{};
+    for (final cost in monthOnly) {
+      paid[cost.memberId] = (paid[cost.memberId] ?? 0) + cost.amount;
+    }
 
     return [
       for (final member in members)
@@ -93,6 +205,8 @@ class FixedCostsCalculator {
           mealBalance: member.exactBalance,
           rent: rents[member.id] ?? 0,
           billShare: member.isFormer ? 0 : share,
+          monthOnlyShare: member.isFormer ? 0 : monthShare,
+          paid: paid[member.id] ?? 0,
         ),
     ];
   }

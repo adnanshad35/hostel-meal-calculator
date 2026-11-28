@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'activity_log.dart';
 import 'month_rules.dart';
 
 /// How a hostel's admins have chosen to run it. Saved on the hostel
@@ -96,8 +97,10 @@ class HostelSettings {
   /// When off, only admins enter and change expenses.
   final bool membersCanAddExpenses;
 
-  /// When off, a member enters a meal or an expense once and cannot
-  /// change it afterwards. Admins always can.
+  /// When off, a member enters an expense once and cannot change it
+  /// afterwards, and enters or changes only today's meals and later,
+  /// unless an admin lets them edit earlier days (see
+  /// `MealEditAccess`). Admins always can.
   final bool membersCanEdit;
 
   /// When off, the hostel settles meals only: rent and shared bills
@@ -346,13 +349,71 @@ class HostelSettingsService {
   /// Saves each setting on its own, so nothing else on the hostel,
   /// such as a setting a newer app version added, is lost. Only a
   /// hostel admin can save; the security rules check it.
-  static Future<void> save(String groupId, HostelSettings settings) {
-    return _group(groupId).update({
-      for (final entry in settings.toMap().entries)
-        'settings.${entry.key}': entry.value,
-      for (final entry in settings.optionsMap().entries)
-        'options.${entry.key}': entry.value,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+  ///
+  /// Turning Min Meals, Shop Due or Rental & Extra Cost on or off is
+  /// recorded in Accountability, since it changes every member's
+  /// balance. Switches that only show or hide something, such as Month
+  /// Trend, and member permissions are not.
+  static Future<void> save(String groupId, HostelSettings settings) async {
+    HostelSettings? before;
+    try {
+      before = HostelSettings.fromGroupData(
+        (await _group(groupId).get()).data(),
+      );
+    } catch (_) {
+      // Saved anyway; only the record of it is skipped.
+    }
+
+    final batch = FirebaseFirestore.instance.batch()
+      ..update(_group(groupId), {
+        for (final entry in settings.toMap().entries)
+          'settings.${entry.key}': entry.value,
+        for (final entry in settings.optionsMap().entries)
+          'options.${entry.key}': entry.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+    if (before != null) {
+      final now = DateTime.now();
+      final monthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+      for (final (name, isOn) in recordedChanges(before, settings, monthKey)) {
+        ActivityLog.addTo(
+          batch,
+          groupId,
+          kind: isOn ? ActivityKind.settingOn : ActivityKind.settingOff,
+          subject: name,
+        );
+      }
+    }
+
+    await batch.commit();
+  }
+
+  /// The switches turned on or off from [before] to [after] that are
+  /// recorded, by name: those that change [monthKey]'s figures.
+  static List<(String, bool)> recordedChanges(
+    HostelSettings before,
+    HostelSettings after,
+    String monthKey,
+  ) {
+    final was = before.balanceOptions;
+    final now = after.balanceOptions;
+
+    return [
+      for (final (name, wasOn, isOn) in [
+        (
+          'Min Meals',
+          was.usesMinimumMeals(monthKey),
+          now.usesMinimumMeals(monthKey),
+        ),
+        ('Shop Due', was.usesShopDue(monthKey), now.usesShopDue(monthKey)),
+        (
+          'Rental & Extra Cost',
+          was.usesFixedCosts(monthKey),
+          now.usesFixedCosts(monthKey),
+        ),
+      ])
+        if (wasOn != isOn) (name, isOn),
+    ];
   }
 }

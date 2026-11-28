@@ -27,6 +27,9 @@ enum ActivityKind {
   memberLeft,
   memberRestored,
   leavingChosen,
+  fixedCostsSet,
+  settingOn,
+  settingOff,
 }
 
 /// One change to the hostel, as every member sees it in its history.
@@ -43,12 +46,20 @@ class Activity {
     this.at,
   });
 
-  /// Null for a record this app version does not know.
+  /// Kinds earlier versions recorded that are permissions, not
+  /// changes to the hostel's records. They are kept, but not shown.
+  static const hiddenKinds = {
+    ActivityKind.adminMade,
+    ActivityKind.adminRemoved,
+  };
+
+  /// Null for a record this app version does not know, or one that is
+  /// no longer shown.
   static Activity? fromData(Map<String, dynamic> data) {
     final kind = ActivityKind.values
         .where((kind) => kind.name == data['kind'])
         .firstOrNull;
-    if (kind == null) return null;
+    if (kind == null || hiddenKinds.contains(kind)) return null;
 
     final at = data['createdAt'];
     return Activity(
@@ -126,6 +137,13 @@ class Activity {
         actorName,
         'chose',
         '$subject for $memberName',
+      ),
+      ActivityKind.settingOn => (actorName, 'turned on', subject),
+      ActivityKind.settingOff => (actorName, 'turned off', subject),
+      ActivityKind.fixedCostsSet => (
+        actorName,
+        'changed',
+        'Rental & Extra Cost',
       ),
     };
   }

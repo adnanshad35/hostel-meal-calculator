@@ -26,10 +26,20 @@ void main() {
       activity(ActivityKind.expenseDeleted).sentence,
       'Rahim deleted Rice',
     );
-    expect(
-      activity(ActivityKind.adminMade).sentence,
-      'Rahim made Karim an admin',
-    );
+    expect(activity(ActivityKind.settingOff).sentence, 'Rahim turned off Rice');
+  });
+
+  test('role changes saved by earlier versions are not shown', () {
+    for (final kind in [ActivityKind.adminMade, ActivityKind.adminRemoved]) {
+      expect(
+        Activity.fromData({
+          'kind': kind.name,
+          'actorId': 'rahim',
+          'actorName': 'Rahim',
+        }),
+        isNull,
+      );
+    }
   });
 
   test('deletions stand out', () {

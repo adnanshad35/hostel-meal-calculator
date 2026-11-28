@@ -437,13 +437,8 @@ class GroupMemberService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      ActivityLog.addToTransaction(
-        transaction,
-        groupId,
-        kind: makeAdmin ? ActivityKind.adminMade : ActivityKind.adminRemoved,
-        memberId: memberId,
-        memberName: memberName,
-      );
+      // A role is a permission, not a change to the hostel's records,
+      // so it is not recorded in Accountability.
     });
   }
 

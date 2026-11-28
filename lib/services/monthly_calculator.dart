@@ -151,8 +151,16 @@ class MonthlyCalculation {
 /// balance is what they paid minus their charged meals at that rate.
 /// Meals an admin cancelled for everyone count as zero, and a member
 /// who left counts as an admin chose in [MonthRules.leavers].
+///
+/// A member who left without such a choice is left out when nothing of
+/// theirs counts this month, and is charged only for what they ate when
+/// it is within [formerMemberLimits].
 class MonthlyCalculator {
   MonthlyCalculator._();
+
+  /// Up to these, a member who left without an admin's choice is
+  /// charged only for what they ate, not the minimum meals.
+  static const RemoveAllLimits formerMemberLimits = RemoveAllLimits();
 
   /// Whether the minimum meals and shop due of [month] may be entered
   /// at [now]. They are settled at the end of the month, so they are
@@ -250,14 +258,30 @@ class MonthlyCalculator {
 
     for (final member in memberById.values) {
       final actual = actualMeals[member.id] ?? 0;
-      // A member who left may be charged only for what they ate.
+      final spending = memberSpending[member.id] ?? 0;
+      final isFormer = formerMemberIds.contains(member.id);
+      final rule = rules.leavers.ruleOf(member.id);
+
+      // A member who left with nothing that counts this month, such as
+      // only meals that were off, is not part of it, unless an admin
+      // chose to keep their normal calculation.
+      if (isFormer &&
+          actual == 0 &&
+          spending == 0 &&
+          rule?.choice != LeavingChoice.normal) {
+        continue;
+      }
+
+      // A member who left may be charged only for what they ate: as an
+      // admin chose, or, without a choice, when they had little.
       final skipsMinimum =
-          formerMemberIds.contains(member.id) &&
-          rules.leavers.skipsMinimum(member.id);
+          isFormer &&
+          (rule == null
+              ? formerMemberLimits.allows(meals: actual, spending: spending)
+              : rules.leavers.skipsMinimum(member.id));
       final calculatedMealNumber = skipsMinimum
           ? actual
           : max(actual, minimumMeals).toDouble();
-      final spending = memberSpending[member.id] ?? 0;
 
       totalMealNumber += calculatedMealNumber;
       totalActualMeals += actual;
@@ -267,7 +291,7 @@ class MonthlyCalculator {
         MemberCalculation(
           id: member.id,
           name: member.name,
-          isFormer: formerMemberIds.contains(member.id),
+          isFormer: isFormer,
           actualMeals: actual,
           mealNumber: calculatedMealNumber,
           spending: spending,

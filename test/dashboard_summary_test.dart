@@ -129,6 +129,24 @@ void main() {
     expect(summary.todayMembers.map((member) => member.name), ['Asif', 'Babu']);
   });
 
+  test('today\'s lunch counts from 11 AM and dinner from 3 PM', () {
+    DashboardSummary at(int hour) => DashboardSummary.build(
+      now: DateTime(2026, 10, 14, hour),
+      members: members,
+      meals: [meal('a', '2026-10-14', 1, 1)],
+      plans: const [],
+      expenses: const [],
+      minimumMeals: 0,
+      shopDue: 0,
+    );
+
+    expect(at(9).totalMeals, 0);
+    expect(at(12).totalMeals, 1);
+    expect(at(12).isDinnerCounted, isFalse);
+    expect(at(16).totalMeals, 2);
+    expect(at(16).isDinnerCounted, isTrue);
+  });
+
   test('shows the signed-in member their own meals and expense', () {
     DashboardSummary forMember(String id) {
       return DashboardSummary.build(
@@ -154,9 +172,13 @@ void main() {
       );
     }
 
+    // At 9 AM today's lunch does not count yet.
     final asif = forMember('a');
-    expect(asif.myMeals, 3);
+    expect(asif.myMeals, 2);
     expect(asif.myExpense, 700);
+    expect(asif.isLunchCounted, isFalse);
+    // It is still shown as planned for today.
+    expect(asif.todayLunch, 1);
 
     final babu = forMember('b');
     expect(babu.myMeals, 4);

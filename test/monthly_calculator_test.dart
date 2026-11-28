@@ -427,6 +427,75 @@ void main() {
 
       expect(result.members, hasLength(2));
     });
+
+    test('someone who left with only meals that were off is left out', () {
+      final result = _calculate(
+        meals: [
+          _meal('adnan', '2026-10-01', lunch: 2),
+          _meal('rahim', '2026-10-01', lunch: 2),
+          _meal('gone', '2026-10-01', userName: 'Salam'),
+        ],
+        expenses: [_expense('adnan', DateTime(2026, 10, 1), 400)],
+        minimumMeals: 40,
+      );
+
+      expect(result.members, hasLength(2));
+      // The minimum of the two who stayed only.
+      expect(result.totalMealNumber, 80);
+      expect(result.mealRate, 5);
+    });
+
+    test('someone who left with little is charged only what they ate', () {
+      final result = _calculate(
+        meals: [
+          _meal('adnan', '2026-10-01', lunch: 1),
+          _meal('gone', '2026-10-01', lunch: 1, dinner: 2, userName: 'Salam'),
+        ],
+        expenses: [
+          _expense('gone', DateTime(2026, 10, 1), 150, paidByName: 'Salam'),
+        ],
+        minimumMeals: 40,
+      );
+
+      final salam = _member(result, 'Salam');
+      expect(salam.mealNumber, 3);
+      expect(_member(result, 'Adnan').mealNumber, 40);
+      // Adnan and Rahim at the minimum, Salam at what they ate.
+      expect(result.totalMealNumber, 83);
+    });
+
+    test('someone who left with more is still charged the minimum', () {
+      final result = _calculate(
+        meals: [
+          _meal('gone', '2026-10-01', lunch: 1, dinner: 1, userName: 'Salam'),
+          _meal('gone', '2026-10-02', lunch: 1, dinner: 1, userName: 'Salam'),
+          _meal('gone', '2026-10-03', lunch: 1, userName: 'Salam'),
+        ],
+        minimumMeals: 40,
+      );
+
+      expect(_member(result, 'Salam').mealNumber, 40);
+    });
+
+    test('someone who left and only paid is still included', () {
+      final result = _calculate(
+        expenses: [
+          _expense('gone', DateTime(2026, 10, 2), 120, paidByName: 'Salam'),
+        ],
+        minimumMeals: 40,
+      );
+
+      final salam = _member(result, 'Salam');
+      expect(salam.mealNumber, 0);
+      expect(salam.finalBalance, 120);
+    });
+
+    test('an active member with nothing is still charged the minimum', () {
+      final result = _calculate(minimumMeals: 40);
+
+      expect(result.members, hasLength(2));
+      expect(_member(result, 'Rahim').mealNumber, 40);
+    });
   });
 
   test('members keep the order they were given in', () {

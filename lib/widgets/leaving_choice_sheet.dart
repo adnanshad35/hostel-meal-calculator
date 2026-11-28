@@ -51,21 +51,45 @@ class _LeavingChoiceSheet extends StatefulWidget {
 class _LeavingChoiceSheetState extends State<_LeavingChoiceSheet> {
   late LeavingChoice _choice;
 
+  /// A member with little this month, with nothing chosen yet, gets one
+  /// question instead of three choices: keep their real meals and
+  /// taka, or leave them out of the month.
+  late final bool _isSimple =
+      widget.initial == null &&
+      widget.limits.allows(
+        meals: widget.summary.meals,
+        spending: widget.summary.spending,
+      );
+
+  String _labelOf(LeavingChoice choice) {
+    if (!_isSimple) return choice.label;
+    return choice == LeavingChoice.removeAll
+        ? 'No, Remove From This Month'
+        : 'Yes, Count Real Meals Only';
+  }
+
   List<LeavingChoice> get _choices => [
-    if (widget.limits.allows(
-          meals: widget.summary.meals,
-          spending: widget.summary.spending,
-        ) ||
-        widget.initial == LeavingChoice.removeAll)
+    if (_isSimple) ...[
+      LeavingChoice.actualOnly,
       LeavingChoice.removeAll,
-    LeavingChoice.actualOnly,
-    LeavingChoice.normal,
+    ] else ...[
+      if (widget.limits.allows(
+            meals: widget.summary.meals,
+            spending: widget.summary.spending,
+          ) ||
+          widget.initial == LeavingChoice.removeAll)
+        LeavingChoice.removeAll,
+      LeavingChoice.actualOnly,
+      LeavingChoice.normal,
+    ],
   ];
 
   @override
   void initState() {
     super.initState();
-    _choice = widget.initial ?? LeavingChoice.normal;
+    _choice =
+        widget.initial ??
+        (_isSimple ? LeavingChoice.actualOnly : LeavingChoice.normal);
   }
 
   static String _quantity(double value) =>
@@ -118,7 +142,9 @@ class _LeavingChoiceSheetState extends State<_LeavingChoiceSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.memberName,
+              _isSimple
+                  ? 'Keep ${widget.memberName} in This Month\'s Calculation?'
+                  : widget.memberName,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 14),
@@ -154,7 +180,7 @@ class _LeavingChoiceSheetState extends State<_LeavingChoiceSheet> {
                       value: choice,
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        choice.label,
+                        _labelOf(choice),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
