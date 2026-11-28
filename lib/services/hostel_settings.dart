@@ -350,9 +350,10 @@ class HostelSettingsService {
   /// such as a setting a newer app version added, is lost. Only a
   /// hostel admin can save; the security rules check it.
   ///
-  /// A switch that changes who can enter meals and expenses, or the
-  /// month's figures, is recorded in Accountability; display options
-  /// such as Month Trend are not.
+  /// Turning Min Meals, Shop Due or Rental & Extra Cost on or off is
+  /// recorded in Accountability, since it changes every member's
+  /// balance. Switches that only show or hide something, such as Month
+  /// Trend, and member permissions are not.
   static Future<void> save(String groupId, HostelSettings settings) async {
     HostelSettings? before;
     try {
@@ -389,38 +390,30 @@ class HostelSettingsService {
   }
 
   /// The switches turned on or off from [before] to [after] that are
-  /// recorded in Accountability, by name: the member permissions, and
-  /// the Balance Options that change [monthKey]'s figures.
+  /// recorded, by name: those that change [monthKey]'s figures.
   static List<(String, bool)> recordedChanges(
     HostelSettings before,
     HostelSettings after,
     String monthKey,
   ) {
-    final options = before.balanceOptions;
-    final next = after.balanceOptions;
+    final was = before.balanceOptions;
+    final now = after.balanceOptions;
 
     return [
-      for (final (name, was, isOn) in [
-        ('Add Meals', before.membersCanAddMeals, after.membersCanAddMeals),
-        (
-          'Add Expenses',
-          before.membersCanAddExpenses,
-          after.membersCanAddExpenses,
-        ),
-        ('Edit Their Entries', before.membersCanEdit, after.membersCanEdit),
+      for (final (name, wasOn, isOn) in [
         (
           'Min Meals',
-          options.usesMinimumMeals(monthKey),
-          next.usesMinimumMeals(monthKey),
+          was.usesMinimumMeals(monthKey),
+          now.usesMinimumMeals(monthKey),
         ),
-        ('Shop Due', options.usesShopDue(monthKey), next.usesShopDue(monthKey)),
+        ('Shop Due', was.usesShopDue(monthKey), now.usesShopDue(monthKey)),
         (
-          'Fixed Costs',
-          options.usesFixedCosts(monthKey),
-          next.usesFixedCosts(monthKey),
+          'Rental & Extra Cost',
+          was.usesFixedCosts(monthKey),
+          now.usesFixedCosts(monthKey),
         ),
       ])
-        if (was != isOn) (name, isOn),
+        if (wasOn != isOn) (name, isOn),
     ];
   }
 }

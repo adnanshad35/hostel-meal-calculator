@@ -11,6 +11,7 @@ import '../services/best_manager.dart';
 import '../services/duty_roster.dart';
 import '../services/error_messages.dart';
 import '../services/fixed_costs.dart';
+import 'month_only_cost_screen.dart';
 import '../services/group_member_service.dart';
 import '../services/hostel_settings.dart';
 import '../services/initial_share.dart';
@@ -503,10 +504,10 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                   monthKey,
                   since: fixedCostsSince,
                 );
-          // Things bought as a Fixed Cost belong to their own month.
-          final fixedContributions = fixedCostsSince == null
-              ? const <FixedContribution>[]
-              : FixedContribution.fromSettings(settings);
+          // Bought for this month only; they never carry forward.
+          final monthOnlyCosts = fixedCostsSince == null
+              ? const <MonthOnlyCost>[]
+              : MonthOnlyCost.fromSettings(settings);
 
           // A locked month shows the summary saved for it, not one
           // worked out again from records that may no longer be kept.
@@ -605,7 +606,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                             ),
                             members: members,
                             fixedCosts: fixedCosts,
-                            fixedContributions: fixedContributions,
+                            monthOnlyCosts: monthOnlyCosts,
                             minimumMeals: minimumMeals,
                             shopDue: shopDue,
                             savedMinimum: savedMinimum,
@@ -663,11 +664,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     );
   }
 
-  void _openInitialShare({
-    required bool canAdd,
-    required bool canDelete,
-    required bool fixedCostsOn,
-  }) {
+  void _openInitialShare({required bool canAdd, required bool canDelete}) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => InitialShareScreen(
@@ -676,7 +673,6 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
           monthName: _monthName(_selectedMonth),
           canAdd: canAdd,
           canDelete: canDelete,
-          fixedCostsOn: fixedCostsOn,
         ),
       ),
     );
@@ -705,6 +701,23 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
       minimumMeals: minimumMeals,
       shopDue: shopDue,
       rules: rules,
+    );
+  }
+
+  /// Adds an Only for This Month cost, or edits [cost].
+  void _openMonthOnly({
+    required List<CalcMember> members,
+    MonthOnlyCost? cost,
+  }) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MonthOnlyCostScreen(
+          groupId: widget.groupId,
+          monthKey: _monthKey(_selectedMonth),
+          members: members,
+          cost: cost,
+        ),
+      ),
     );
   }
 
@@ -766,10 +779,10 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     required List<MemberSettlement> settlements,
     required List<SharedBill> sharedBills,
     required double billShare,
-    required List<FixedContribution> contributions,
+    required List<MonthOnlyCost> monthOnlyCosts,
   }) {
     final buffer = StringBuffer();
-    buffer.writeln(_bold('HostelMate – Fixed Costs'));
+    buffer.writeln(_bold('HostelMate – Rental & Extra Cost'));
     buffer.writeln(_bold(_monthName(_selectedMonth)));
     buffer.writeln('');
 
@@ -782,13 +795,12 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
       buffer.writeln('');
     }
 
-    if (contributions.isNotEmpty) {
-      buffer.writeln(_bold('Extra Costs'));
-      for (final contribution in contributions) {
-        final names = contribution.parts.map((part) => part.memberName);
+    if (monthOnlyCosts.isNotEmpty) {
+      buffer.writeln(_bold('Only for This Month'));
+      for (final cost in monthOnlyCosts) {
         buffer.writeln(
-          '• ${contribution.item.isEmpty ? 'Fixed Cost' : contribution.item}: '
-          '৳${_amountText(contribution.total)} (Paid by ${names.join(', ')})',
+          '• ${cost.item}: ৳${_amountText(cost.amount)} '
+          '(Paid by ${cost.memberName})',
         );
       }
       buffer.writeln('');
@@ -797,26 +809,27 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     buffer.writeln(_bold('Each Member'));
     for (final settlement in settlements) {
       final fixed = settlement.fixedTotal;
-      if (fixed == 0 && settlement.extraPaid == 0) continue;
+      if (fixed == 0 && settlement.paid == 0) continue;
 
       final parts = [
         if (settlement.rent > 0) 'Rent ৳${_amountText(settlement.rent)}',
         if (settlement.billShare > 0)
           'Bills ৳${_amountText(settlement.billShare)}',
-        if (settlement.extra != 0) 'Extra ${_signedText(settlement.extra)}',
+        if (settlement.monthOnly != 0)
+          'This Month ${_signedText(settlement.monthOnly)}',
       ];
       buffer.writeln(
         '• ${settlement.name}: ${_bold(_signedText(fixed))} '
-        '(${parts.join(' + ')})',
+        '(${parts.join(' ')})',
       );
     }
 
-    return _copyText(buffer.toString(), 'Fixed costs copied.');
+    return _copyText(buffer.toString(), 'Rental & Extra Cost copied.');
   }
 
   Future<void> _copyMealPlusFixed(List<MemberSettlement> settlements) {
     final buffer = StringBuffer();
-    buffer.writeln(_bold('HostelMate – Meal + Fixed Cost'));
+    buffer.writeln(_bold('HostelMate – Meal + Rental & Extra'));
     buffer.writeln(_bold(_monthName(_selectedMonth)));
     buffer.writeln('');
 
@@ -824,11 +837,11 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
       buffer.writeln(
         '• ${settlement.name} ${_resultPhrase(settlement.finalTotal)} '
         '(Meals ${_mealBalanceText(settlement.mealBalance.round())}, '
-        'Fixed ${_signedText(settlement.fixedTotal)})',
+        'Rental & Extra ${_signedText(settlement.fixedTotal)})',
       );
     }
 
-    return _copyText(buffer.toString(), 'Meal + Fixed Cost copied.');
+    return _copyText(buffer.toString(), 'Meal + Rental & Extra copied.');
   }
 
   Widget _buildContent(
@@ -836,7 +849,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     required MonthlyCalculation result,
     required List<CalcMember> members,
     required FixedCosts? fixedCosts,
-    required List<FixedContribution> fixedContributions,
+    required List<MonthOnlyCost> monthOnlyCosts,
     required double minimumMeals,
     required double shopDue,
     required double savedMinimum,
@@ -859,7 +872,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     final rents = fixedCosts?.rents ?? const <String, double>{};
     final sharedBills = fixedCosts?.bills ?? const <SharedBill>[];
     final hasRentOrBills = rents.isNotEmpty || sharedBills.isNotEmpty;
-    final hasFixedCosts = hasRentOrBills || fixedContributions.isNotEmpty;
+    final hasFixedCosts = hasRentOrBills || monthOnlyCosts.isNotEmpty;
     // Set when this month is using figures saved in an earlier month.
     final carriedFrom =
         hasRentOrBills && fixedCosts!.monthKey != _monthKey(_selectedMonth)
@@ -869,7 +882,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
       members: result.members,
       rents: rents,
       bills: sharedBills,
-      contributions: fixedContributions,
+      monthOnly: monthOnlyCosts,
     );
     final billShare = FixedCostsCalculator.billShare(
       members: result.members,
@@ -952,7 +965,6 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
               ? () => _openInitialShare(
                   canAdd: canChange && _balance.initialShare,
                   canDelete: canChange,
-                  fixedCostsOn: _balance.usesFixedCosts(selectedKey),
                 )
               : null,
           balance: _balance,
@@ -1029,15 +1041,18 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
             settlements: settlements,
             sharedBills: sharedBills,
             billShare: billShare,
-            contributions: fixedContributions,
+            monthOnlyCosts: monthOnlyCosts,
             carriedFrom: carriedFrom,
             onCopy: hasFixedCosts
                 ? () => _copyFixedCosts(
                     settlements: settlements,
                     sharedBills: sharedBills,
                     billShare: billShare,
-                    contributions: fixedContributions,
+                    monthOnlyCosts: monthOnlyCosts,
                   )
+                : null,
+            onOpenMonthOnly: canChange
+                ? (cost) => _openMonthOnly(members: members, cost: cost)
                 : null,
             onEdit: canChange
                 ? () => _openFixedCosts(
@@ -1149,8 +1164,8 @@ String _amountText(double value) {
   return value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(2);
 }
 
-/// "৳120", or "−৳80" when it is money back, as when a member paid more
-/// for a fixed cost than their share.
+/// "৳120", or "−৳80" when it is money back, as when a member paid a
+/// bill that was more than their share.
 String _signedText(double value) {
   final amount = '৳${_amountText(value.abs())}';
   return value < 0 ? '−$amount' : amount;
@@ -1884,18 +1899,19 @@ class _FixedCostsCard extends StatelessWidget {
     required this.settlements,
     required this.sharedBills,
     required this.billShare,
-    required this.contributions,
+    required this.monthOnlyCosts,
     required this.carriedFrom,
     required this.onCopy,
     required this.onEdit,
+    required this.onOpenMonthOnly,
   });
 
   final List<MemberSettlement> settlements;
   final List<SharedBill> sharedBills;
   final double billShare;
 
-  /// Things bought this month as a Fixed Cost, with who paid.
-  final List<FixedContribution> contributions;
+  /// Bought for this month only, each with who paid.
+  final List<MonthOnlyCost> monthOnlyCosts;
 
   /// The month the figures were saved in, when not this one.
   final String? carriedFrom;
@@ -1905,6 +1921,10 @@ class _FixedCostsCard extends StatelessWidget {
 
   /// Null unless an admin can change them.
   final VoidCallback? onEdit;
+
+  /// Opens a cost to edit, or a new one with null. Null unless an
+  /// admin can change them.
+  final void Function(MonthOnlyCost? cost)? onOpenMonthOnly;
 
   Widget _box(List<Widget> children) {
     return Container(
@@ -1918,22 +1938,79 @@ class _FixedCostsCard extends StatelessWidget {
     );
   }
 
+  Widget _monthOnlyBox() {
+    final open = onOpenMonthOnly;
+    final share = settlements.isEmpty
+        ? 0.0
+        : settlements
+              .map((settlement) => settlement.monthOnlyShare)
+              .fold<double>(0, (a, b) => a > b ? a : b);
+
+    return _box([
+      Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Only for This Month',
+              style: TextStyle(
+                color: AppTheme.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          if (open != null)
+            TextButton.icon(
+              onPressed: () => open(null),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add'),
+            ),
+        ],
+      ),
+      for (final cost in monthOnlyCosts)
+        InkWell(
+          onTap: open == null ? null : () => open(cost),
+          child: Row(
+            children: [
+              Expanded(
+                child: _BillLine(
+                  label: '${cost.item} · ${cost.memberName}',
+                  value: '৳${_amountText(cost.amount)}',
+                ),
+              ),
+              if (open != null)
+                const Padding(
+                  padding: EdgeInsets.only(left: 4),
+                  child: Icon(
+                    Icons.edit_outlined,
+                    size: 16,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      if (monthOnlyCosts.isNotEmpty) ...[
+        const Divider(height: 12),
+        _BillLine(
+          label: 'Each Member',
+          value: '৳${_amountText(share)}',
+          isStrong: true,
+        ),
+      ],
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasRentOrBills =
         sharedBills.isNotEmpty ||
         settlements.any((settlement) => settlement.rent > 0);
-    final hasExtra = contributions.isNotEmpty;
-    final isEmpty = !hasRentOrBills && !hasExtra;
-    final extraShare = settlements.isEmpty
-        ? 0.0
-        : settlements
-              .map((settlement) => settlement.extraShare)
-              .fold<double>(0, (a, b) => a > b ? a : b);
+    final hasMonthOnly = monthOnlyCosts.isNotEmpty;
+    final isEmpty = !hasRentOrBills && !hasMonthOnly;
 
     return _TableCard(
       icon: Icons.home_work_outlined,
-      title: 'Fixed Costs',
+      title: 'Rental & Extra Cost',
       color: AppTheme.accentDeep,
       note: !hasRentOrBills || carriedFrom == null ? null : 'From $carriedFrom',
       actions: [
@@ -1983,27 +2060,12 @@ class _FixedCostsCard extends StatelessWidget {
                 isStrong: true,
               ),
             ]),
-          if (hasExtra)
-            _box([
-              const _BillLine(label: 'Extra Costs', value: '', isStrong: true),
-              for (final contribution in contributions)
-                _BillLine(
-                  label:
-                      '${contribution.item.isEmpty ? 'Fixed Cost' : contribution.item}'
-                      ' · ${contribution.parts.map((part) => part.memberName).join(', ')}',
-                  value: '৳${_amountText(contribution.total)}',
-                ),
-              const Divider(height: 12),
-              _BillLine(
-                label: 'Each Member',
-                value: '৳${_amountText(extraShare)}',
-                isStrong: true,
-              ),
-            ]),
+          if (hasMonthOnly || onOpenMonthOnly != null) _monthOnlyBox(),
         ],
       ),
-      columns: hasExtra
-          ? const ['Rent', 'Bills', 'Extra', 'Total']
+      // This Month shows only when there is something bought for it.
+      columns: hasMonthOnly
+          ? const ['Rent', 'Bills', 'This Month', 'Total']
           : const ['Rent', 'Bills', 'Total'],
       lines: isEmpty
           ? const []
@@ -2012,7 +2074,7 @@ class _FixedCostsCard extends StatelessWidget {
                 _TableLine(settlement.name, [
                   '৳${_amountText(settlement.rent)}',
                   '৳${_amountText(settlement.billShare)}',
-                  if (hasExtra) _signedText(settlement.extra),
+                  if (hasMonthOnly) _signedText(settlement.monthOnly),
                   _signedText(settlement.fixedTotal),
                 ]),
             ],
@@ -2031,7 +2093,7 @@ class _MealPlusFixedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _TableCard(
       icon: Icons.add_card_outlined,
-      title: 'Meal + Fixed Cost',
+      title: 'Meal + Rental & Extra',
       color: AppTheme.primary,
       actions: [
         IconButton(
@@ -2044,7 +2106,7 @@ class _MealPlusFixedCard extends StatelessWidget {
           ),
         ),
       ],
-      columns: const ['Meals', 'Fixed', 'Total'],
+      columns: const ['Meals', 'Rental', 'Total'],
       lastFlex: 4,
       lines: [
         for (final settlement in settlements)

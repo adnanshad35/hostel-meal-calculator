@@ -99,7 +99,7 @@ class _BalanceOptionsScreenState extends State<BalanceOptionsScreen> {
                   ),
                   SwitchTile(
                     icon: Icons.home_work_outlined,
-                    title: 'Fixed Costs',
+                    title: 'Rental & Extra Cost',
                     value: options.usesFixedCosts(thisMonth),
                     onChanged: (isOn) => _save(
                       settings.copyWith(
@@ -110,7 +110,7 @@ class _BalanceOptionsScreenState extends State<BalanceOptionsScreen> {
                   if (options.usesFixedCosts(thisMonth))
                     SwitchTile(
                       icon: Icons.add_card_outlined,
-                      title: 'Meal + Fixed Cost',
+                      title: 'Meal + Rental & Extra',
                       value: options.mealPlusFixed,
                       onChanged: (isOn) => _save(
                         settings.copyWith(

@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import 'activity_log.dart';
 import 'hostel_settings.dart';
 import 'meal_plan.dart';
 
@@ -114,29 +113,18 @@ class MealEditAccessService {
 
   /// Lets [memberId] edit their earlier meals for one day, or stops
   /// it when [allow] is false. Admins only. Only this member's entry
-  /// changes.
+  /// changes. A permission is not recorded in Accountability; the
+  /// meals they then change are.
   static Future<void> setGrant({
     required String groupId,
     required String memberId,
-    required String memberName,
     required bool allow,
-  }) async {
+  }) {
     final until = DateTime.now().add(MealEditAccess.grantLength);
-    final batch = FirebaseFirestore.instance.batch()
-      ..update(_group(groupId), {
-        FieldPath([MealEditAccess.field, memberId]): allow
-            ? Timestamp.fromDate(until)
-            : FieldValue.delete(),
-      });
-    ActivityLog.addTo(
-      batch,
-      groupId,
-      kind: allow
-          ? ActivityKind.mealEditsAllowed
-          : ActivityKind.mealEditsStopped,
-      memberId: memberId,
-      memberName: memberName,
-    );
-    await batch.commit();
+    return _group(groupId).update({
+      FieldPath([MealEditAccess.field, memberId]): allow
+          ? Timestamp.fromDate(until)
+          : FieldValue.delete(),
+    });
   }
 }

@@ -502,7 +502,6 @@ class _HostelDetailsScreenState extends State<HostelDetailsScreen> {
           () => MealEditAccessService.setGrant(
             groupId: widget.groupId,
             memberId: member.id,
-            memberName: member.name,
             allow: allow,
           ),
           successMessage: allow
