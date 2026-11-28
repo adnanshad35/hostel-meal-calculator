@@ -8,7 +8,15 @@ It is built with Flutter and Firebase and runs on Android and in the browser. Th
 
 **[Download for Android](https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate.apk)** (64-bit, most phones) · **[32-bit for older phones](https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate-32bit.apk)** · **[Open the web version](https://hostelmate.web.app/app/)** · **[Website](https://hostelmate.web.app)**
 
-Current version: **1.10.0**
+Current version: **2.0.0**
+
+### New in 2.0.0
+
+- **Rental Cost** and **Extra Cost** are separate, each with its own switch and card
+- **Total Calculation**: meals, rental and extra in one figure, shareable as a picture
+- **Who Shares**: admins can leave a member out of either cost
+- Clearer wording for how a member who left is counted
+- A tidier Balance page and super admin panel
 
 ---
 
@@ -99,11 +107,22 @@ The phone app has four tabs along the bottom: **Home**, **Meals**, **Expenses** 
 
 ### Balance
 
-- The top card: the meal rate, total meals, total cost, and the figures switched on in Balance Options, with the change from last month. Admins see **+ More Options** while any option is off
-- Every member's balance, **Pay** or **Collect**; tapping a member shows their meals, meal cost and spending
-- The **Members** card's share menu: **Copy Balances**, **Copy Full Table** (WhatsApp-ready text) and **Share as Picture**: a branded image with the hostel's name, the month, the day it was made, and each member's **Meals | Meal Cost | Paid | Balance**
-- **Best Manager**, **Rental & Extra Cost**, **Meal + Rental & Extra** and **Month Trend** cards when switched on (see [Balance Options](#balance-options))
-- In **Rental & Extra Cost**, tap a member to see how their total is worked out: rent, each bill and item split (*Broom (৳150 ÷ 3) ৳50*), and what they paid
+**The top card** shows the meal rate, total meals, total cost and the figures switched on in [Balance Options](#balance-options), with the change from last month. Admins see **+ More Options** while any option is off.
+
+**Below it**, one card for each part of the month:
+
+| Card | Shows | Tap a member for |
+|---|---|---|
+| **Meal Cost** | Every member's meal balance | Meals, meal cost and spending |
+| **Rental Cost** | The shared bills, and rent plus each member's share | Rent and Bills |
+| **Extra Cost** | This month's one-off items, and each member's share | Share and Paid |
+| **Total Calculation** | Meals, rental and extra together; appears once a cost is added | Meals, Rental and Extra |
+| **Best Manager** | The duty turn that kept food cheapest | The full ranking |
+| **Month Trend** | This month against last month, day by day | A day's figures |
+
+- A row reads **Get** (green) or **Pay** (red). In narrow places, **+** is to be received and **−** is to be paid
+- **Meal Cost** can be copied as balances or a full table (WhatsApp-ready text), or shared as a picture with each member's **Meals | Meal Cost | Paid | Balance**
+- **Total Calculation** can be copied or shared as a picture with **Meals | Rental | Extra | Total**
 - Earlier months can be opened to review their figures
 - Minimum meals and shop due can be entered from the 25th of the month to the 5th of the next, unless an admin turns on **Min Meals & Shop Due Any Day**
 
@@ -122,8 +141,8 @@ Organised in groups:
 
 | Group | Settings |
 |---|---|
-| **Members Who Left** | How each member who left this month counts: **Remove All**, **Keep Actual** or **Keep Normal** (shown only when someone left) |
-| **Members** | **Member Settings**: Allow New Members, Add Member Without App, Duty Roster, Remove All Limits. **Member Permissions**: Add Meals, Add Expenses, Edit Their Entries |
+| **Members Who Left** | How each member who left this month counts: **Leave Out of This Month**, **Charge Eaten Meals Only** or **Charge at Least Min Meals** (shown only when someone left) |
+| **Members** | **Member Settings**: Allow New Members, Add Member Without App, Duty Roster, Leave Out Limits. **Member Permissions**: Add Meals, Add Expenses, Edit Their Entries |
 | **Balance** | **Balance Options** (see [below](#balance-options)) |
 | **Hostel** | Send Announcement |
 | **Danger Zone** | Reset This Month |
@@ -151,14 +170,14 @@ Notifications are in-app. They appear while the app is open and the next time it
 
 ### Super admin panel
 
-The super admin's account opens directly into an administration panel, with a desktop layout on wide screens:
+The super admin's account opens directly into an administration panel. On a phone it has four tabs; a wide window shows the same pages in a sidebar.
 
-- **Overview**: payments waiting (at the top when there are any), hostels, users, and **App Controls**: Maintenance, App Update and App Notices
-- **Users**: every account, searchable and sortable
-- **Hostels**: every hostel with its status; set its remaining days, switch editing or access off, open its Accountability, or delete it
-- **Payments**: publish the bKash number and instructions, approve or reject reported payments
-- **Vouchers**: create voucher codes and switch them off
-- **Requests**: feature requests sent from the app
+| Tab | What it holds |
+|---|---|
+| **Home** | Active hostels and user counts, then only what needs attention: maintenance on, payments waiting, hostels ending within 30 days, read-only hostels |
+| **Hostels** | Search and filters (**All**, **Active**, **Ending Soon**, **Read-Only**) with the days left on each. Set days, switch editing or access off, open Accountability, or delete |
+| **Users** | Every account, searchable and sortable |
+| **More** | **Payments** and **Vouchers**; **App Notices** and feature **Requests**; **App Update** and **Maintenance Mode** |
 
 ### Updates and the web version
 
@@ -176,15 +195,17 @@ Admins choose which figures the Balance page uses, in **Admin Settings → Balan
 | **Min Meals** | On | The month's minimum meals count in the calculation |
 | **Shop Due** | On | The month's shop due counts in the total cost |
 | **Initial Share** | Off | Money collected at the start of the month for its food (rice, oil…). The admin enters a total and the contributors; it splits equally by default. Each part counts in that member's **Paid** and shows as *Initial Share* in their expenses; the whole amount counts in the meal rate |
-| **Rental & Extra Cost** | Off | Admins set each member's rent and the shared bills (Wi-Fi, electricity, chef…), split equally among current members; they carry forward to the next month until changed. **Only for This Month** holds one-off items (a broom, a bathroom light) with who paid, what for and how much: split equally, the payer gets it back, and it never carries forward. The card shows each member's **Rent \| Bills \| This Month \| Total** |
-| **Meal + Rental & Extra** | Off | Shown with Rental & Extra Cost on: each member's meal balance and rental cost together, as **Pay** or **Collect** |
+| **Rental Cost** | Off | Admins set each member's rent and the shared bills (Wi-Fi, electricity, chef…), split equally among current members; they carry forward to the next month until changed. Tapping a member shows **Rent** and **Bills** |
+| **Extra Cost** | Off | One-off items of a month (a broom, a bathroom light) with the contributor, description and amount: split equally, the contributor gets it back, and it never carries forward. Tapping a member shows **Share** and **Paid** |
+| **Who Shares** | Everyone | With either cost on, admins can leave a member out of Rental Cost (stays in later months) or Extra Cost (that month only); the others share it, a payer still gets their money back, and meals are not affected |
 | **Best Manager** | Off | The finished duty turn (3 days or more) with the cheapest meal rate, against the month's average, without Initial Share and Shop Due. Tap it for the full ranking |
 | **Month Trend** | On | This month against last month, day by day, as **Rate**, **Meals** or **Cost** |
 
 Rules that keep earlier months safe:
 
-- **Min Meals**, **Shop Due** and **Rental & Extra Cost** are remembered by month: a switch applies from the current month on, and earlier months keep their figures. Saved values are kept when a figure is switched off.
-- **Rental & Extra Cost** only uses rent and bills saved **since the month it was switched on**, so figures entered long ago never come back by themselves.
+- **Min Meals**, **Shop Due**, **Rental Cost** and **Extra Cost** are remembered by month: a switch applies from the current month on, and earlier months keep their figures. Saved values are kept when a figure is switched off.
+- Hostels that used the earlier single **Rental & Extra Cost** switch have both **Rental Cost** and **Extra Cost** on.
+- **Rental Cost** only uses rent and bills saved **since the month it was switched on**, so figures entered long ago never come back by themselves.
 - **Initial Share** parts already added still count when the option is off, because that money was really collected; only the box disappears.
 - New options are saved under the hostel's `options` field, which older app versions do not overwrite.
 
@@ -195,8 +216,8 @@ Admins can record and correct entries for anyone, so the app makes every change 
 **Accountability** (Hostel Details → Accountability) records who did what and when, with the old and new figures, such as *Lunch 1 → 2*:
 
 - **Meals**: meals added or changed, meal plans changed
-- **Expenses**: expenses added, changed or deleted, including Initial Share and Only for This Month
-- **Admin**: minimum meals and shop due when a value is saved, Rental & Extra Cost changes (*Wi-Fi ৳800 → ৳1,000*), turning **Min Meals**, **Shop Due** or **Rental & Extra Cost** on or off (they change balances), month resets, members removed, and hostel activation
+- **Expenses**: expenses added, changed or deleted, including Initial Share and Extra Cost
+- **Admin**: minimum meals and shop due when a value is saved, Rental Cost changes (*Wi-Fi ৳800 → ৳1,000*), turning **Min Meals**, **Shop Due**, **Rental Cost** or **Extra Cost** on or off (they change balances), month resets, members removed, and hostel activation
 
 Switches that only show or hide something (Month Trend, Best Manager…), member permissions and admin roles are **not** recorded: they change no record.
 
@@ -250,7 +271,7 @@ Together they owe ৳500, which is exactly the shop due.
 - **Minimum meals and shop due** are set per month and start at zero each month, and count only while switched on in Balance Options.
 - **Initial Share** parts are ordinary expenses paid by each contributor, so they need nothing special in the calculation.
 - **Meal Off** days count as no meal for anyone; meal plans and saved meals for that day are kept for when the meal is turned back on.
-- **Rent, shared bills and Only for This Month** (Rental & Extra Cost) are shown beside the meal balance, never inside it, so they never change the meal rate and are never counted twice.
+- **Rental Cost and Extra Cost** are shown beside the meal balance, never inside it, so they never change the meal rate and are never counted twice. Shared bills and extra items are split among current members who are not left out under **Who Shares**; someone who paid for an extra item gets the money back, even after leaving.
 
 ## Hostel activation
 
@@ -258,7 +279,7 @@ A hostel is **active** for a number of days. When the period ends it becomes **r
 
 Every new hostel starts with **7 free days**, with no voucher needed. After that, a hostel admin activates or extends the hostel from Hostel Details → Activation with a **voucher**: a code issued by the super admin. Each hostel can use a given voucher once. Extending an active hostel adds days to the end of its period. Every activation is recorded in Accountability.
 
-**Paying with bKash**: an admin reports the transaction ID, and the super admin approves or rejects it in the Payments tab.
+**Paying with bKash**: an admin reports the transaction ID, and the super admin approves or rejects it under **Payments**.
 
 ## Architecture
 
@@ -304,7 +325,9 @@ groups/{groupId}                   Hostel: name, memberIds, admins, inviteCode,
   ├── monthlySettings/{YYYY-MM}    Minimum meals, shop due, meals turned off
                                    (cancelledMeals), how members who left
                                    count (leavers), rent and shared bills,
-                                   Only for This Month costs (monthOnlyCosts),
+                                   Extra Cost entries (monthOnlyCosts), who
+                                   is left out of a cost (rentalExcluded,
+                                   extraExcluded),
                                    and the summary kept for older months
   ├── departures/{id}              Members who left and how they count
   ├── activity/{id}                Accountability records (append-only)
@@ -357,8 +380,9 @@ lib/
 │   ├── duty_roster.dart              Duty dates and clashes
 │   ├── dashboard_summary.dart        The Home figures (pure)
 │   ├── daily_trend.dart              Month Trend figures (pure)
-│   ├── fixed_costs.dart              Rent, shared bills, Only for This Month (pure)
-│   ├── month_only_cost_service.dart  Only for This Month in Firestore
+│   ├── fixed_costs.dart              Rental Cost and Extra Cost (pure)
+│   ├── month_only_cost_service.dart  Extra Cost in Firestore
+│   ├── cost_share_service.dart       Who Shares in Firestore
 │   ├── meal_times.dart               When today's meals start to count (pure)
 │   ├── meal_edit_access.dart         Today-only meal editing and one-day grants
 │   ├── initial_share.dart            Initial Share split and saving
@@ -385,7 +409,7 @@ lib/
 │   └── error_messages.dart           User-facing messages for refused saves
 ├── screens/                          One file per screen: phone shell, Home,
 │                                     Meals, Expenses, Balance, Balance Options,
-│                                     Initial Share, share picture,
+│                                     Who Shares, Initial Share, share picture,
 │                                     Accountability, Admin Settings, Guide,
 │                                     super admin…
 ├── widgets/                          Month calendar, Month Trend chart, tiles,
@@ -449,7 +473,7 @@ flutter analyze lib
 flutter test
 ```
 
-The suite has 284 tests. The areas that decide money and access are covered most heavily:
+The suite has 300 tests. The areas that decide money and access are covered most heavily:
 
 | Area | What is tested |
 |---|---|
@@ -459,15 +483,16 @@ The suite has 284 tests. The areas that decide money and access are covered most
 | Meal plans | Ranges, open-ended plans, lunch or dinner starts and ends, days with entries |
 | Home and settings | Summary figures, Month Trend, hostel settings defaults |
 | Duty roster | Turns, clashes, who is on duty |
-| Balance Options | Switch history by month, saving under `options`, older settings read back, Rental & Extra Cost counting only since it was switched on |
+| Balance Options | Switch history by month, saving under `options`, older settings read back, Rental Cost counting only since it was switched on |
 | Initial Share and Best Manager | Equal split, calculation, turns of 3+ days, ranking against the average |
 | Expenses | Itemwise lines saved and read back, changed expenses opening as Simple |
-| Rental & Extra Cost | Equal split, per-member rent, carry-forward and reset; Only for This Month split, payer credit, no carry-forward |
+| Rental and Extra Cost | Equal split, per-member rent, carry-forward and reset; Extra Cost split, contributor credit, no carry-forward |
+| Who Shares | Members left out of a cost, a payer who left, rental lists carrying forward |
 | Meal times and editing | Lunch from 11 AM, dinner from 3 PM, later days; today-only editing and one-day grants |
-| Accountability switches | Only Min Meals, Shop Due and Rental & Extra Cost switches recorded |
+| Accountability switches | Only Min Meals, Shop Due, Rental Cost and Extra Cost switches recorded |
 | Activation | Active and ended periods, time left, extending, voucher and transaction ID formats |
 | Profile | Nickname rules, the name shown in the hostel |
-| Super admin, notifications, updates | Counts and search, unread counts, update settings, required and optional updates, the 32-bit APK for 32-bit phones |
+| Super admin, notifications, updates | Counts, search and hostel filters, unread counts, update settings, required and optional updates, the 32-bit APK for 32-bit phones |
 | Widgets | Month calendar, Guide, meal counter, billing screens, desktop layout, update and maintenance screens |
 
 The security rules are not covered by automated tests. The month lock was checked against the Firebase Rules test API; the rest is verified manually against the live project.
@@ -476,7 +501,7 @@ The security rules are not covered by automated tests. The month lock was checke
 
 **Android release**
 
-1. Raise `version` in `pubspec.yaml` (for example `1.10.0+14` → `1.10.1+15`).
+1. Raise `version` in `pubspec.yaml` (for example `2.0.0+15` → `2.0.1+16`).
 2. Build both APKs, one at a time (each build overwrites `app-release.apk`), and keep them in `build/release/`:
    ```bash
    flutter build apk --release --target-platform android-arm64   # → build/release/HostelMate.apk
@@ -485,7 +510,7 @@ The security rules are not covered by automated tests. The month lock was checke
    One ABI each keeps the downloads small (about 22 MB and 20 MB).
 3. Publish a GitHub release tagged `v<version>`, with both files attached as `HostelMate.apk` and `HostelMate-32bit.apk`.
 4. Deploy the security rules if they changed, then the website and web app (below).
-5. In the super admin panel, open **App Update** and set the **Latest Version** and **What's New**. Leave **APK Link** empty so each phone downloads its own file, and set a **Minimum Version** only if the update must be installed.
+5. In the super admin panel, open **More → App Update** and set the **Latest Version** and **What's New**. Leave **APK Link** empty so each phone downloads its own file, and set a **Minimum Version** only if the update must be installed.
 
 Pushing commits alone never affects users.
 
@@ -509,7 +534,7 @@ firebase deploy --only firestore:rules
 - **Internet required for changes.** Cached data can be viewed offline, but saves need a connection.
 - **Distributed outside the Play Store.** Users install from a link; Chrome holds the download until they choose **Download anyway**, and Android asks them to allow the install. The website explains both.
 - **Sign-in emails come from Firebase's address** (`noreply@…firebaseapp.com`), as email templates cannot be changed on this project yet. The Verify Email page says so.
-- **No automatic backups.** The project is on Firebase's free plan; a manual backup download is planned ([#8](https://github.com/adnanshad35/hostel-meal-calculator/issues/8)).
+- **No automatic backups.** The project is on Firebase's free plan; a manual backup download is planned.
 - **English only.**
 
 ## Roadmap
