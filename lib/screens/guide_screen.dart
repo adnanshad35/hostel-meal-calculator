@@ -199,7 +199,11 @@ const guideSections = [
         'Initial Share',
         'Money collected from members at the start of the month for food '
             'such as rice and oil. Each part counts as paid by that member, '
-            'and the whole amount as the month\'s cost.',
+            'and the whole amount as the month\'s cost. With {b:Fixed Costs} '
+            'on, choose {b:Fixed Cost} instead for something like a broom: '
+            'say what it was for and who paid. It is shared equally under '
+            'Fixed Costs, the payer gets it back, and the meal rate does '
+            'not change.',
       ),
       (
         'Best Manager',

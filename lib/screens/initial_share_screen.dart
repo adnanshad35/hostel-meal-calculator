@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../models/group_member.dart';
 import '../services/error_messages.dart';
+import '../services/fixed_contribution_service.dart';
+import '../services/fixed_costs.dart';
 import '../services/group_member_service.dart';
 import '../services/initial_share.dart';
+import '../services/meal_plan.dart';
 import '../services/month_records.dart';
+import '../services/monthly_calculator.dart';
 import '../theme/app_theme.dart';
 
 String _amountText(double value) =>
@@ -39,6 +43,7 @@ class InitialShareScreen extends StatefulWidget {
     required this.monthName,
     required this.canAdd,
     required this.canDelete,
+    this.fixedCostsOn = false,
   });
 
   final String groupId;
@@ -51,6 +56,10 @@ class InitialShareScreen extends StatefulWidget {
   /// Admins, while the month is open, even with Initial Share off.
   final bool canDelete;
 
+  /// True while the Fixed Costs option is on for the month, so a share
+  /// can also be added as a Fixed Cost.
+  final bool fixedCostsOn;
+
   @override
   State<InitialShareScreen> createState() => _InitialShareScreenState();
 }
@@ -59,13 +68,25 @@ class _InitialShareScreenState extends State<InitialShareScreen> {
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _expenses =
       MonthRecords.expenses(widget.groupId, widget.month).snapshots();
 
+  /// The month's settings, for the shares added as a Fixed Cost.
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _settings =
+      FirebaseFirestore.instance
+          .collection('groups')
+          .doc(widget.groupId)
+          .collection('monthlySettings')
+          .doc(MonthlyCalculator.monthKey(widget.month))
+          .snapshots();
+
   bool _isDeleting = false;
 
   void _add() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            _InitialShareForm(groupId: widget.groupId, month: widget.month),
+        builder: (_) => _InitialShareForm(
+          groupId: widget.groupId,
+          month: widget.month,
+          fixedCostsOn: widget.fixedCostsOn,
+        ),
       ),
     );
   }
@@ -115,6 +136,55 @@ class _InitialShareScreenState extends State<InitialShareScreen> {
     }
   }
 
+  Future<void> _deleteFixed(FixedContribution contribution) async {
+    final name = contribution.item.isEmpty ? 'Fixed Cost' : contribution.item;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete $name?'),
+        content: Text(
+          '৳${_amountText(contribution.total)} Fixed Cost, '
+          '${_dateText(DateTime.parse(contribution.dateKey))}.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.danger),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    if (!await ensureHostelEditable(context, widget.groupId)) return;
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isDeleting = true);
+    try {
+      await FixedContributionService.delete(
+        groupId: widget.groupId,
+        monthKey: MonthlyCalculator.monthKey(widget.month),
+        contribution: contribution,
+      );
+    } on FirebaseException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            saveErrorMessage(error, fallback: 'Unable to delete it.'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -137,66 +207,126 @@ class _InitialShareScreenState extends State<InitialShareScreen> {
           }
 
           final shares = InitialShare.fromExpenses(snapshot.data!.docs);
-          final total = shares.fold<double>(
-            0,
-            (running, share) => running + share.total,
-          );
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-            children: [
-              Card(
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.savings_outlined,
-                    color: AppTheme.primary,
-                  ),
-                  title: Text(
-                    widget.monthName,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  trailing: Text(
-                    '৳${_amountText(total)}',
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              if (shares.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(28),
-                  child: Text(
-                    'No Initial Share This Month',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppTheme.textSecondary),
-                  ),
-                ),
-              for (final share in shares)
-                _ShareCard(
-                  share: share,
-                  onDelete: widget.canDelete && !_isDeleting
-                      ? () => _delete(share)
-                      : null,
-                ),
-            ],
+          return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: _settings,
+            builder: (context, settings) {
+              final fixed = FixedContribution.fromSettings(
+                settings.data?.data(),
+              );
+              return _list(shares, fixed);
+            },
           );
         },
       ),
     );
   }
+
+  Widget _list(List<InitialShare> shares, List<FixedContribution> fixed) {
+    final total =
+        shares.fold<double>(0, (running, share) => running + share.total) +
+        FixedCostsCalculator.totalExtra(fixed);
+
+    // Newest first, Meal Cost and Fixed Cost together.
+    final cards = <(String, Widget)>[
+      for (final share in shares)
+        (
+          MealPlans.dateKey(share.date),
+          _ShareCard(
+            title: _dateText(share.date),
+            tag: 'Meal Cost',
+            total: share.total,
+            parts: [
+              for (final contribution in share.contributions)
+                (contribution.memberName, contribution.amount),
+            ],
+            onDelete: widget.canDelete && !_isDeleting
+                ? () => _delete(share)
+                : null,
+          ),
+        ),
+      for (final contribution in fixed)
+        (
+          contribution.dateKey,
+          _ShareCard(
+            title:
+                '${contribution.item.isEmpty ? 'Fixed Cost' : contribution.item}'
+                ' · ${_dateText(DateTime.parse(contribution.dateKey))}',
+            tag: 'Fixed Cost',
+            total: contribution.total,
+            parts: [
+              for (final part in contribution.parts)
+                (part.memberName, part.amount),
+            ],
+            onDelete: widget.canDelete && !_isDeleting
+                ? () => _deleteFixed(contribution)
+                : null,
+          ),
+        ),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(
+              Icons.savings_outlined,
+              color: AppTheme.primary,
+            ),
+            title: Text(
+              widget.monthName,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            trailing: Text(
+              '৳${_amountText(total)}',
+              style: const TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+        if (cards.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(28),
+            child: Text(
+              'No Initial Share This Month',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.textSecondary),
+            ),
+          ),
+        for (final card in cards) card.$2,
+      ],
+    );
+  }
 }
 
+/// One share: its title, whether it is a Meal Cost or a Fixed Cost,
+/// and each contributor's part.
 class _ShareCard extends StatelessWidget {
-  const _ShareCard({required this.share, required this.onDelete});
+  const _ShareCard({
+    required this.title,
+    required this.tag,
+    required this.total,
+    required this.parts,
+    required this.onDelete,
+  });
 
-  final InitialShare share;
+  final String title;
+  final String tag;
+  final double total;
+
+  /// Each contributor's name and amount.
+  final List<(String, double)> parts;
   final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final isFixed = tag == 'Fixed Cost';
+    final color = isFixed ? AppTheme.accentDeep : AppTheme.primary;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 6, 12),
@@ -206,19 +336,43 @@ class _ShareCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    _dateText(share.date),
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          tag,
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Text(
-                  '৳${_amountText(share.total)}',
-                  style: const TextStyle(
-                    color: AppTheme.primary,
+                  '৳${_amountText(total)}',
+                  style: TextStyle(
+                    color: color,
                     fontSize: 15.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -237,20 +391,20 @@ class _ShareCard extends StatelessWidget {
               ],
             ),
             const Divider(height: 8),
-            for (final contribution in share.contributions)
+            for (final (name, amount) in parts)
               Padding(
                 padding: const EdgeInsets.fromLTRB(0, 6, 10, 0),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        contribution.memberName,
+                        name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Text(
-                      '৳${_amountText(contribution.amount)}',
+                      '৳${_amountText(amount)}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -267,10 +421,17 @@ class _ShareCard extends StatelessWidget {
 /// member starts ticked with an equal part, so an admin only changes
 /// the exceptions.
 class _InitialShareForm extends StatefulWidget {
-  const _InitialShareForm({required this.groupId, required this.month});
+  const _InitialShareForm({
+    required this.groupId,
+    required this.month,
+    required this.fixedCostsOn,
+  });
 
   final String groupId;
   final DateTime month;
+
+  /// True when Fixed Cost can be chosen as the Cost Type.
+  final bool fixedCostsOn;
 
   @override
   State<_InitialShareForm> createState() => _InitialShareFormState();
@@ -288,6 +449,11 @@ class _Contributor {
 
 class _InitialShareFormState extends State<_InitialShareForm> {
   final _total = TextEditingController();
+  final _item = TextEditingController();
+
+  /// Meal Cost (an expense, in the meal rate) or Fixed Cost (shared
+  /// with rent and bills, never in the meal rate).
+  bool _isFixed = false;
   List<_Contributor>? _contributors;
   late DateTime _date = _defaultDate();
   bool _isSaving = false;
@@ -302,6 +468,7 @@ class _InitialShareFormState extends State<_InitialShareForm> {
   @override
   void dispose() {
     _total.dispose();
+    _item.dispose();
     for (final contributor in _contributors ?? const <_Contributor>[]) {
       contributor.amount.dispose();
     }
@@ -378,6 +545,9 @@ class _InitialShareFormState extends State<_InitialShareForm> {
     final total = _totalValue;
     final included = _included.where((c) => c.value > 0).toList();
 
+    if (_isFixed && _item.text.trim().isEmpty) {
+      return say('Enter what it was for.');
+    }
     if (total <= 0) return say('Enter the total amount.');
     if (included.isEmpty) return say('Choose at least one contributor.');
     if ((_contributed - total).abs() > 0.009) {
@@ -392,18 +562,34 @@ class _InitialShareFormState extends State<_InitialShareForm> {
 
     setState(() => _isSaving = true);
     try {
-      await InitialShareService.add(
-        groupId: widget.groupId,
-        date: _date,
-        contributions: [
-          for (final contributor in included)
-            ShareContribution(
-              memberId: contributor.member.id,
-              memberName: contributor.member.name,
-              amount: contributor.value,
-            ),
-        ],
-      );
+      if (_isFixed) {
+        await FixedContributionService.add(
+          groupId: widget.groupId,
+          date: _date,
+          item: _item.text,
+          parts: [
+            for (final contributor in included)
+              FixedPart(
+                memberId: contributor.member.id,
+                memberName: contributor.member.name,
+                amount: contributor.value,
+              ),
+          ],
+        );
+      } else {
+        await InitialShareService.add(
+          groupId: widget.groupId,
+          date: _date,
+          contributions: [
+            for (final contributor in included)
+              ShareContribution(
+                memberId: contributor.member.id,
+                memberName: contributor.member.name,
+                amount: contributor.value,
+              ),
+          ],
+        );
+      }
       if (mounted) Navigator.of(context).pop();
     } on FirebaseException catch (error) {
       say(saveErrorMessage(error, fallback: 'Unable to save the share.'));
@@ -442,9 +628,58 @@ class _InitialShareFormState extends State<_InitialShareForm> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
+                if (widget.fixedCostsOn) ...[
+                  const Text(
+                    'Cost Type',
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        icon: Icon(Icons.restaurant_outlined),
+                        label: Text('Meal Cost'),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: Icon(Icons.home_work_outlined),
+                        label: Text('Fixed Cost'),
+                      ),
+                    ],
+                    selected: {_isFixed},
+                    onSelectionChanged: (selected) {
+                      _isFixed = selected.first;
+                      // A fixed cost is usually paid by one member, a
+                      // share by everyone.
+                      for (final contributor in contributors) {
+                        contributor.isIncluded = !_isFixed;
+                      }
+                      _splitEqually();
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (_isFixed) ...[
+                  TextField(
+                    controller: _item,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 60,
+                    decoration: const InputDecoration(
+                      labelText: 'What For',
+                      hintText: 'Broom',
+                      counterText: '',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 TextField(
                   controller: _total,
-                  autofocus: true,
+                  autofocus: !widget.fixedCostsOn,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
