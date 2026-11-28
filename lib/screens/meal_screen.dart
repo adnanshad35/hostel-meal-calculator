@@ -11,6 +11,7 @@ import '../services/group_member_service.dart';
 import '../services/meal_cancellation.dart';
 import '../services/meal_cancellation_service.dart';
 import '../services/meal_edit_access.dart';
+import '../services/meal_times.dart';
 import '../services/meal_plan.dart';
 import '../services/meal_plan_service.dart';
 import '../services/month_archive.dart';
@@ -177,20 +178,24 @@ class _MealScreenState extends State<MealScreen> {
         ];
 
         // Days without an entry are counted from the meal plans, and
-        // meals cancelled for everyone count as zero.
-        final counted = rules.applyToMeals([
-          ...saved,
-          ...MealPlans.automaticMeals(
-            plans: plans,
-            meals: saved,
-            activeMemberIds: {
-              _user.uid,
-              for (final member in members) member.id,
-            },
-            month: now,
-            today: now,
-          ),
-        ]);
+        // meals cancelled for everyone count as zero. Today's lunch
+        // and dinner count only once their time has come.
+        final counted = MealTimes.countedAt(
+          rules.applyToMeals([
+            ...saved,
+            ...MealPlans.automaticMeals(
+              plans: plans,
+              meals: saved,
+              activeMemberIds: {
+                _user.uid,
+                for (final member in members) member.id,
+              },
+              month: now,
+              today: now,
+            ),
+          ]),
+          now,
+        );
 
         for (final meal in counted) {
           totalMealsMonthly += meal.lunch + meal.dinner;
@@ -1370,6 +1375,11 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
       if (day == null) continue;
 
       byDay[day] = record;
+    }
+
+    // The days show what is entered or planned; the total counts
+    // today's lunch and dinner only once their time has come.
+    for (final record in MealTimes.countedAt(records, DateTime.now())) {
       total += record.lunch + record.dinner;
     }
 

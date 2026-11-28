@@ -240,10 +240,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Read-only'), findsOneWidget);
-    expect(
-      find.textContaining('Editing is switched off'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Editing is switched off'), findsOneWidget);
     expect(find.text('Suspended'), findsOneWidget);
   });
 

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'activity_log.dart';
 import 'group_member_service.dart';
 import 'meal_plan.dart';
+import 'meal_times.dart';
 import 'meal_plan_service.dart';
 import 'month_archive.dart';
 import 'month_records.dart';
@@ -211,16 +212,18 @@ class MemberDepartureService {
               )
             : plan,
     ];
-    final allMeals = [
+    final now = DateTime.now();
+    // Today's lunch and dinner count only once their time has come.
+    final allMeals = MealTimes.countedAt([
       ...mealRecords,
       ...MealPlans.automaticMeals(
         plans: closedPlans,
         meals: mealRecords,
         activeMemberIds: {for (final member in others) member.id},
         month: month,
-        today: DateTime.now(),
+        today: now,
       ),
-    ];
+    ], now);
 
     MemberCalculation? resultFor(LeavingChoice choice) {
       final rules = MonthRules(

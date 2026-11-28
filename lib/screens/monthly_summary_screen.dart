@@ -16,6 +16,7 @@ import '../services/hostel_settings.dart';
 import '../services/initial_share.dart';
 import '../services/daily_trend.dart';
 import '../services/meal_plan.dart';
+import '../services/meal_times.dart';
 import '../services/meal_plan_service.dart';
 import '../services/month_archive.dart';
 import '../services/month_records.dart';
@@ -2442,16 +2443,22 @@ List<MealRecord> _withPlannedMeals(
   required DateTime month,
   required MonthRules rules,
 }) {
-  return rules.applyToMeals([
-    ...meals,
-    ...MealPlans.automaticMeals(
-      plans: plans,
-      meals: meals,
-      activeMemberIds: {for (final member in members) member.id},
-      month: month,
-      today: DateTime.now(),
-    ),
-  ]);
+  final now = DateTime.now();
+
+  // Today's lunch and dinner count only once their time has come.
+  return MealTimes.countedAt(
+    rules.applyToMeals([
+      ...meals,
+      ...MealPlans.automaticMeals(
+        plans: plans,
+        meals: meals,
+        activeMemberIds: {for (final member in members) member.id},
+        month: month,
+        today: now,
+      ),
+    ]),
+    now,
+  );
 }
 
 MealRecord _mealRecord(QueryDocumentSnapshot<Map<String, dynamic>> document) {

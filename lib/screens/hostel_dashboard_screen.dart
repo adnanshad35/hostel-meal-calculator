@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import '../services/group_member_service.dart';
 import '../services/hostel_settings.dart';
 import '../services/meal_plan.dart';
 import '../services/meal_plan_service.dart';
+import '../services/meal_times.dart';
 import '../services/month_archive.dart';
 import '../services/month_rules.dart';
 import '../services/monthly_calculator.dart';
@@ -426,6 +429,12 @@ class _HostelOverview extends StatefulWidget {
 class _HostelOverviewState extends State<_HostelOverview> {
   late final DateTime _now = DateTime.now();
 
+  /// The time the figures are counted at: [_now], moved on at 11 AM
+  /// and 3 PM while the page stays open, when today's lunch and
+  /// dinner start to count.
+  late DateTime _clock = _now;
+  Timer? _mealTimeTimer;
+
   late final Stream<List<GroupMember>> _members;
   late final Stream<List<MemberMealPlan>> _plans;
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _meals;
@@ -461,6 +470,33 @@ class _HostelOverviewState extends State<_HostelOverview> {
 
     // Saves past months' summaries and clears records no longer kept.
     if (widget.isAdmin) MonthArchive.runOnce(widget.groupId);
+
+    _waitForMealTime();
+  }
+
+  /// Counts again at the next of today's meal times.
+  void _waitForMealTime() {
+    final now = DateTime.now();
+    final next = [MealTimes.lunchHour, MealTimes.dinnerHour]
+        .map((hour) => DateTime(_now.year, _now.month, _now.day, hour))
+        .where((time) => time.isAfter(now))
+        .firstOrNull;
+    if (next == null) return;
+
+    _mealTimeTimer = Timer(
+      next.difference(now) + const Duration(seconds: 1),
+      () {
+        if (!mounted) return;
+        setState(() => _clock = DateTime.now());
+        _waitForMealTime();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _mealTimeTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -525,7 +561,7 @@ class _HostelOverviewState extends State<_HostelOverview> {
     Map<String, dynamic>? monthSettings,
   ) {
     return DashboardSummary.build(
-      now: _now,
+      now: _clock,
       members: [
         for (final member in members)
           CalcMember(id: member.id, name: member.name),
@@ -1014,13 +1050,19 @@ class _TodayCard extends StatelessWidget {
 
   /// Lunch or dinner: its icon and name, with the count on the right,
   /// or Off when an admin cancelled it for everyone.
+  /// [isCounted] is false until the meal's time, when it starts to
+  /// count in the month; until then it is grey, with when it starts.
   Widget _meal({
     required String label,
     required double? count,
     required IconData icon,
     required VoidCallback onTap,
     bool isCancelled = false,
+    bool isCounted = true,
+    String from = '',
   }) {
+    final isWaiting = !isCancelled && !isCounted;
+
     return Material(
       color: AppTheme.surfaceSoft,
       borderRadius: BorderRadius.circular(16),
@@ -1031,16 +1073,37 @@ class _TodayCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
           child: Row(
             children: [
-              Icon(icon, color: AppTheme.primary, size: 22),
+              Icon(
+                icon,
+                color: isWaiting ? AppTheme.textSecondary : AppTheme.primary,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: isWaiting
+                            ? AppTheme.textSecondary
+                            : AppTheme.textPrimary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (isWaiting)
+                      Text(
+                        from,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               Text(
@@ -1058,8 +1121,10 @@ class _TodayCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         height: 1.1,
                       )
-                    : const TextStyle(
-                        color: AppTheme.textPrimary,
+                    : TextStyle(
+                        color: isWaiting
+                            ? AppTheme.textSecondary
+                            : AppTheme.primary,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         height: 1.1,
@@ -1131,6 +1196,8 @@ class _TodayCard extends StatelessWidget {
                           label: 'Lunch',
                           count: summary?.todayLunch,
                           isCancelled: summary?.isLunchCancelled ?? false,
+                          isCounted: summary?.isLunchCounted ?? true,
+                          from: MealTimes.lunchFrom,
                           icon: Icons.lunch_dining_outlined,
                           onTap: () => _showWho(
                             context,
@@ -1143,6 +1210,8 @@ class _TodayCard extends StatelessWidget {
                           label: 'Dinner',
                           count: summary?.todayDinner,
                           isCancelled: summary?.isDinnerCancelled ?? false,
+                          isCounted: summary?.isDinnerCounted ?? true,
+                          from: MealTimes.dinnerFrom,
                           icon: Icons.dinner_dining_outlined,
                           onTap: () => _showWho(
                             context,

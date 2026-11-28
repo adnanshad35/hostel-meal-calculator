@@ -1,4 +1,5 @@
 import 'meal_plan.dart';
+import 'meal_times.dart';
 import 'month_rules.dart';
 import 'monthly_calculator.dart';
 
@@ -29,6 +30,8 @@ class DashboardSummary {
     this.myExpense = 0,
     this.isLunchCancelled = false,
     this.isDinnerCancelled = false,
+    this.isLunchCounted = true,
+    this.isDinnerCounted = true,
   });
 
   /// The same meal rate, cost and meal total the Details page
@@ -56,6 +59,12 @@ class DashboardSummary {
   final bool isLunchCancelled;
   final bool isDinnerCancelled;
 
+  /// False until today's lunch (11 AM) or dinner (3 PM) counts in the
+  /// month's figures. Until then [todayLunch] and [todayDinner] are
+  /// only what is planned.
+  final bool isLunchCounted;
+  final bool isDinnerCounted;
+
   /// [meals] and [expenses] may hold other months too; only this
   /// month's are counted.
   static DashboardSummary build({
@@ -80,10 +89,11 @@ class DashboardSummary {
       ),
     ]);
 
+    // Today's lunch and dinner count only once their time has come.
     final result = MonthlyCalculator.calculate(
       month: now,
       members: members,
-      meals: allMeals,
+      meals: MealTimes.countedAt(allMeals, now),
       expenses: expenses,
       minimumMeals: minimumMeals,
       shopDue: shopDue,
@@ -132,6 +142,8 @@ class DashboardSummary {
       myExpense: mine?.spending ?? 0,
       isLunchCancelled: rules.cancellations.isLunchCancelled(todayKey),
       isDinnerCancelled: rules.cancellations.isDinnerCancelled(todayKey),
+      isLunchCounted: MealTimes.lunchCountsToday(now),
+      isDinnerCounted: MealTimes.dinnerCountsToday(now),
     );
   }
 }

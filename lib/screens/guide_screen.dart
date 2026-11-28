@@ -103,6 +103,12 @@ const guideSections = [
             'turns lunch or dinner off for everyone that day. It shows '
             '{r:Off} and counts as no meal. The next day is on again.',
       ),
+      (
+        'Meal Times',
+        'Today\'s lunch counts from 11 AM and dinner from 3 PM. Until then '
+            'they are grey on the home screen and not in the totals, the '
+            'meal rate or the balances, so you can still change them.',
+      ),
     ],
   ),
   GuideSection(
