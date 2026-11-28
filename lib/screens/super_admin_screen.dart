@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../services/subscription_service.dart';
 import '../services/super_admin_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_tiles.dart';
 import '../widgets/desktop_scaffold.dart';
 import '../widgets/web_layout.dart';
 import 'activity_screen.dart';
@@ -26,10 +27,20 @@ class SuperAdminScreen extends StatefulWidget {
 }
 
 class _SuperAdminScreenState extends State<SuperAdminScreen> {
+  /// The phone's bottom bar.
   static const _tabs = [
-    DesktopDestination(label: 'Overview', icon: Icons.dashboard_outlined),
-    DesktopDestination(label: 'Users', icon: Icons.people_outline),
+    DesktopDestination(label: 'Home', icon: Icons.dashboard_outlined),
     DesktopDestination(label: 'Hostels', icon: Icons.apartment_outlined),
+    DesktopDestination(label: 'Users', icon: Icons.people_outline),
+    DesktopDestination(label: 'More', icon: Icons.menu),
+  ];
+
+  /// The sidebar on a wide window: the first three tabs, then what the
+  /// phone keeps under More.
+  static const _destinations = [
+    DesktopDestination(label: 'Home', icon: Icons.dashboard_outlined),
+    DesktopDestination(label: 'Hostels', icon: Icons.apartment_outlined),
+    DesktopDestination(label: 'Users', icon: Icons.people_outline),
     DesktopDestination(label: 'Payments', icon: Icons.payments_outlined),
     DesktopDestination(
       label: 'Vouchers',
@@ -39,27 +50,28 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
       label: 'Requests',
       icon: Icons.lightbulb_outline_rounded,
     ),
-  ];
-
-  /// The sidebar on a wide window: the tabs, then the two screens the
-  /// phone opens from the app bar and the overview.
-  static const _destinations = [
-    ..._tabs,
     DesktopDestination(label: 'App Notices', icon: Icons.campaign_outlined),
+    DesktopDestination(label: 'App Controls', icon: Icons.tune),
     DesktopDestination(label: 'Profile', icon: Icons.account_circle_outlined),
   ];
 
-  static const _noticesIndex = 6;
+  static const _hostels = 1;
+  static const _payments = 3;
+  static const _vouchers = 4;
+  static const _requests = 5;
+  static const _notices = 6;
+  static const _profile = 8;
 
   /// A notifier, so the screens inside the desktop layout's own
   /// navigator also see a refresh.
   late final ValueNotifier<Future<_AdminData>> _snapshot;
 
-  bool _isDesktop = false;
+  /// Set from Home, to open the hostel list already filtered.
+  final _filter = ValueNotifier(HostelFilter.all);
 
-  /// The phone's tab bar, once it is built.
-  TabController? _tabController;
+  bool _isDesktop = false;
   int _section = 0;
+  int _tabIndex = 0;
 
   /// Increased to rebuild a section from its first screen when its
   /// sidebar item is chosen again.
@@ -74,6 +86,7 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
   @override
   void dispose() {
     _snapshot.dispose();
+    _filter.dispose();
     super.dispose();
   }
 
@@ -100,27 +113,44 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
         .push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
   }
 
-  void _openNotices() {
+  void _openHostels(HostelFilter filter) {
+    _filter.value = filter;
     if (_isDesktop) {
-      _select(_noticesIndex);
+      _select(_hostels);
+    } else {
+      setState(() => _tabIndex = _hostels);
+    }
+  }
+
+  /// One of the pages under More: in the sidebar on a wide window, and
+  /// pushed over the tabs on a phone.
+  void _openPage(int index) {
+    if (_isDesktop) {
+      _select(index);
       return;
     }
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => const NotificationsScreen(groupId: null),
+        builder: (_) => switch (index) {
+          _notices => const NotificationsScreen(groupId: null),
+          _ => Scaffold(
+            appBar: AppBar(
+              title: Text(_destinations[index].label),
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
+            body: _whenLoaded((loaded) => _content(index, loaded)),
+          ),
+        },
       ),
     );
-  }
-
-  /// Shows another tab: in the sidebar on a wide window, or the tab
-  /// bar on a phone.
-  void _openTab(int index) {
-    if (_isDesktop) {
-      _select(index);
-    } else {
-      _tabController?.animateTo(index);
-    }
   }
 
   void _select(int index) {
@@ -130,24 +160,30 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
     });
   }
 
-  Widget _tab(int index, _AdminData loaded) {
+  Widget _content(int index, _AdminData loaded) {
     final data = loaded.data;
     final billing = loaded.billing;
 
     return switch (index) {
-      0 => _OverviewTab(
+      0 => _HomeTab(
         data: data,
         billing: billing,
         onRefresh: _refresh,
-        onOpenNotices: _openNotices,
-        onOpenPayments: () => _openTab(3),
+        onOpenPayments: () => _openPage(_payments),
+        onOpenHostels: _openHostels,
       ),
-      1 => _UsersTab(data: data, onRefresh: _refresh),
-      2 => _HostelsTab(data: data, billing: billing, onRefresh: _refresh),
-      3 => AdminPaymentsTab(billing: billing, onRefresh: _refresh),
-      4 => AdminVouchersTab(billing: billing, onRefresh: _refresh),
+      _hostels => _HostelsTab(
+        data: data,
+        billing: billing,
+        filter: _filter,
+        onRefresh: _refresh,
+      ),
+      2 => _UsersTab(data: data, onRefresh: _refresh),
+      _payments => AdminPaymentsTab(billing: billing, onRefresh: _refresh),
+      _vouchers => AdminVouchersTab(billing: billing, onRefresh: _refresh),
       // Loads its own list, so it is fresh each time it is opened.
-      _ => const AdminRequestsTab(),
+      _requests => const AdminRequestsTab(),
+      _ => _ControlsList(config: billing.appConfig, onRefresh: _refresh),
     };
   }
 
@@ -199,16 +235,13 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
   }
 
   Widget _desktopPage(int index) {
-    if (index == _noticesIndex) {
-      return const NotificationsScreen(groupId: null);
-    }
-
-    if (index > _noticesIndex) return const ProfileScreen();
+    if (index == _notices) return const NotificationsScreen(groupId: null);
+    if (index == _profile) return const ProfileScreen();
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(_tabs[index].label),
+        title: Text(_destinations[index].label),
         actions: [
           IconButton(
             tooltip: 'Refresh',
@@ -218,7 +251,7 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: _whenLoaded((loaded) => _tab(index, loaded)),
+      body: _whenLoaded((loaded) => _content(index, loaded)),
     );
   }
 
@@ -234,7 +267,10 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
         subtitle: SuperAdminService.email,
         destinations: _destinations,
         selectedIndex: section,
-        onSelect: _select,
+        onSelect: (index) {
+          if (index == _hostels) _filter.value = HostelFilter.all;
+          _select(index);
+        },
         content: Navigator(
           key: ValueKey('$section-$_visit'),
           onGenerateRoute: (settings) {
@@ -247,44 +283,49 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
       );
     }
 
-    return DefaultTabController(
-      length: _tabs.length,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Super Admin'),
-          actions: [
-            IconButton(
-              tooltip: 'Refresh',
-              onPressed: _refresh,
-              icon: const Icon(Icons.refresh),
-            ),
-            IconButton(
-              tooltip: 'Profile and Settings',
-              onPressed: _openProfile,
-              icon: const Icon(Icons.account_circle_outlined, size: 28),
-            ),
-            const SizedBox(width: 8),
-          ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [for (final tab in _tabs) Tab(text: tab.label)],
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_tabIndex == 0 ? 'Super Admin' : _tabs[_tabIndex].label),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _refresh,
+            icon: const Icon(Icons.refresh),
           ),
+          IconButton(
+            tooltip: 'Profile and Settings',
+            onPressed: _openProfile,
+            icon: const Icon(Icons.account_circle_outlined, size: 28),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: _whenLoaded(
+        (loaded) => IndexedStack(
+          index: _tabIndex,
+          children: [
+            _content(0, loaded),
+            _content(_hostels, loaded),
+            _content(2, loaded),
+            _MoreTab(
+              billing: loaded.billing,
+              onRefresh: _refresh,
+              onOpen: _openPage,
+              payments: _payments,
+              vouchers: _vouchers,
+              requests: _requests,
+              notices: _notices,
+            ),
+          ],
         ),
-        // Read below the tab bar's controller, so Overview can switch tabs.
-        body: Builder(
-          builder: (tabContext) {
-            _tabController = DefaultTabController.of(tabContext);
-            return _whenLoaded((loaded) {
-              return TabBarView(
-                children: [
-                  for (var index = 0; index < _tabs.length; index++)
-                    _tab(index, loaded),
-                ],
-              );
-            });
-          },
-        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabIndex,
+        onDestinationSelected: (index) => setState(() => _tabIndex = index),
+        destinations: [
+          for (final tab in _tabs)
+            NavigationDestination(icon: Icon(tab.icon), label: tab.label),
+        ],
       ),
     );
   }
@@ -312,143 +353,164 @@ String _formatDate(DateTime? date) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Overview
+// Home: the figures, and only what needs the super admin
 // ─────────────────────────────────────────────────────────────
-class _OverviewTab extends StatelessWidget {
-  const _OverviewTab({
+class _HomeTab extends StatelessWidget {
+  const _HomeTab({
     required this.data,
     required this.billing,
     required this.onRefresh,
-    required this.onOpenNotices,
     required this.onOpenPayments,
+    required this.onOpenHostels,
   });
 
   final AdminSnapshot data;
   final AdminBilling billing;
   final Future<void> Function() onRefresh;
-  final VoidCallback onOpenNotices;
   final VoidCallback onOpenPayments;
+  final ValueChanged<HostelFilter> onOpenHostels;
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
     // Counted over existing hostels, so a deleted hostel's leftover
     // period is not included.
-    final activeHostels = data.hostels
-        .where((hostel) => billing.subscriptionOf(hostel.id).canEdit(now))
+    int count(HostelFilter filter) => data.hostels
+        .where(
+          (hostel) => filter.matches(billing.subscriptionOf(hostel.id), now),
+        )
         .length;
     final waiting = billing.pendingPayments;
+    final soon = count(HostelFilter.endingSoon);
+    final readOnly = count(HostelFilter.readOnly);
+    final maintenance = billing.appConfig.maintenance;
 
-    Widget pair(Widget left, Widget right) {
-      return Row(
-        children: [
-          Expanded(child: left),
-          const SizedBox(width: 10),
-          Expanded(child: right),
-        ],
-      );
-    }
+    final attention = [
+      if (maintenance)
+        const _AttentionRow(
+          icon: Icons.build_circle_outlined,
+          label: 'Maintenance Mode Is On',
+          color: AppTheme.danger,
+        ),
+      if (waiting > 0)
+        _AttentionRow(
+          icon: Icons.payments_outlined,
+          label: 'Payments Waiting',
+          count: waiting,
+          color: AppTheme.danger,
+          onTap: onOpenPayments,
+        ),
+      if (soon > 0)
+        _AttentionRow(
+          icon: Icons.hourglass_bottom,
+          label: 'Hostels Ending in ${HostelFilter.soonDays} Days',
+          count: soon,
+          color: AppTheme.accentDeep,
+          onTap: () => onOpenHostels(HostelFilter.endingSoon),
+        ),
+      if (readOnly > 0)
+        _AttentionRow(
+          icon: Icons.lock_outline,
+          label: 'Read-Only Hostels',
+          count: readOnly,
+          color: AppTheme.textSecondary,
+          onTap: () => onOpenHostels(HostelFilter.readOnly),
+        ),
+    ];
 
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          // Payments waiting come first, since they hold up a hostel.
-          if (waiting > 0) ...[
-            Card(
-              color: AppTheme.danger.withValues(alpha: 0.08),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                onTap: onOpenPayments,
-                leading: const Icon(
-                  Icons.payments_outlined,
-                  color: AppTheme.danger,
-                  size: 28,
-                ),
-                title: Text(
-                  waiting == 1
-                      ? '1 Payment Waiting'
-                      : '$waiting Payments Waiting',
-                  style: const TextStyle(
-                    color: AppTheme.danger,
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: AppTheme.heroGradient,
+              boxShadow: AppTheme.heroShadow,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'ACTIVE HOSTELS',
+                  style: TextStyle(
+                    color: AppTheme.accent,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
+                    letterSpacing: 1.6,
                   ),
                 ),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  color: AppTheme.danger,
+                const SizedBox(height: 4),
+                Text(
+                  '${count(HostelFilter.active)} of ${data.hostels.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-          const _Heading('Hostels'),
-          pair(
-            _StatTile(
-              icon: Icons.apartment_outlined,
-              label: 'Hostels',
-              value: '${data.hostels.length}',
-            ),
-            _StatTile(
-              icon: Icons.verified_outlined,
-              label: 'Active Hostels',
-              value: '$activeHostels',
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    _HeroCount(label: 'Users', value: data.users.length),
+                    _HeroCount(label: 'In Hostels', value: data.usersInHostels),
+                    _HeroCount(
+                      label: 'New This Week',
+                      value: data.newUsers(now),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          const _Heading('Users'),
-          pair(
-            _StatTile(
-              icon: Icons.people_outline,
-              label: 'Total Users',
-              value: '${data.users.length}',
-            ),
-            _StatTile(
-              icon: Icons.how_to_reg_outlined,
-              label: 'In Hostels',
-              value: '${data.usersInHostels}',
+          const SizedBox(height: 22),
+          if (attention.isEmpty)
+            const TileGroup(
+              children: [
+                _AttentionRow(
+                  icon: Icons.check_circle_outline,
+                  label: 'Nothing Needs You',
+                  color: AppTheme.success,
+                ),
+              ],
+            )
+          else
+            TileGroup(title: 'Needs Attention', children: attention),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroCount extends StatelessWidget {
+  const _HeroCount({required this.label, required this.value});
+
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$value',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 10),
-          pair(
-            _StatTile(
-              icon: Icons.person_add_alt_1_outlined,
-              label: 'New This Week',
-              value: '${data.newUsers(now)}',
-              isBrass: true,
-            ),
-            _StatTile(
-              icon: Icons.payments_outlined,
-              label: 'Payments Waiting',
-              value: '$waiting',
-              isBrass: true,
-            ),
-          ),
-          const SizedBox(height: 20),
-          const _Heading('App Controls'),
-          AdminMaintenanceCard(config: billing.appConfig, onRefresh: onRefresh),
-          const SizedBox(height: 10),
-          const AdminUpdateCard(),
-          const SizedBox(height: 10),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              onTap: onOpenNotices,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
-              ),
-              leading: const Icon(
-                Icons.campaign_outlined,
-                color: AppTheme.primary,
-                size: 30,
-              ),
-              title: const Text(
-                'App Notices',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              trailing: const Icon(Icons.chevron_right),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.72),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -457,7 +519,157 @@ class _OverviewTab extends StatelessWidget {
   }
 }
 
-/// A short title over a group of tiles.
+class _AttentionRow extends StatelessWidget {
+  const _AttentionRow({
+    required this.icon,
+    required this.label,
+    required this.color,
+    this.count,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final int? count;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
+      leading: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(icon, color: color, size: 22),
+      ),
+      title: TileTitle(label),
+      trailing: onTap == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${count ?? ''}',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+              ],
+            ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// More: money, then the app's own controls
+// ─────────────────────────────────────────────────────────────
+class _MoreTab extends StatelessWidget {
+  const _MoreTab({
+    required this.billing,
+    required this.onRefresh,
+    required this.onOpen,
+    required this.payments,
+    required this.vouchers,
+    required this.requests,
+    required this.notices,
+  });
+
+  final AdminBilling billing;
+  final Future<void> Function() onRefresh;
+  final ValueChanged<int> onOpen;
+  final int payments;
+  final int vouchers;
+  final int requests;
+  final int notices;
+
+  @override
+  Widget build(BuildContext context) {
+    final waiting = billing.pendingPayments;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      children: [
+        TileGroup(
+          title: 'Money',
+          children: [
+            GroupTile(
+              icon: Icons.payments_outlined,
+              title: 'Payments',
+              onTap: () => onOpen(payments),
+              trailing: waiting == 0
+                  ? null
+                  : Text(
+                      '$waiting Waiting',
+                      style: const TextStyle(
+                        color: AppTheme.danger,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+            ),
+            GroupTile(
+              icon: Icons.confirmation_number_outlined,
+              title: 'Vouchers',
+              onTap: () => onOpen(vouchers),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        TileGroup(
+          title: 'Messages',
+          children: [
+            GroupTile(
+              icon: Icons.campaign_outlined,
+              title: 'App Notices',
+              onTap: () => onOpen(notices),
+            ),
+            GroupTile(
+              icon: Icons.lightbulb_outline_rounded,
+              title: 'Requests',
+              onTap: () => onOpen(requests),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        const _Heading('App Controls'),
+        const AdminUpdateCard(),
+        const SizedBox(height: 10),
+        AdminMaintenanceCard(config: billing.appConfig, onRefresh: onRefresh),
+      ],
+    );
+  }
+}
+
+/// App Update and Maintenance Mode, as a page of the wide layout.
+class _ControlsList extends StatelessWidget {
+  const _ControlsList({required this.config, required this.onRefresh});
+
+  final AppConfig config;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      children: [
+        const AdminUpdateCard(),
+        const SizedBox(height: 10),
+        AdminMaintenanceCard(config: config, onRefresh: onRefresh),
+      ],
+    );
+  }
+}
+
+/// A short title over a group of cards.
 class _Heading extends StatelessWidget {
   const _Heading(this.text);
 
@@ -466,7 +678,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
       child: Text(
         text,
         style: const TextStyle(
@@ -474,74 +686,6 @@ class _Heading extends StatelessWidget {
           fontSize: 13,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.3,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.isBrass = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  /// Brass instead of green, for figures that change week to week.
-  final bool isBrass;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isBrass ? AppTheme.accentDeep : AppTheme.primary;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 21),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
-                  ),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -759,87 +903,113 @@ class _UserRow extends StatelessWidget {
 
     // The super admin's own account stands out from everyone else's.
     final isSuperAdmin = user.email.toLowerCase() == SuperAdminService.email;
+    final name = user.name.trim();
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      color: isSuperAdmin ? const Color(0xFFFFF6DF) : null,
-      shape: isSuperAdmin
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: AppTheme.secondary, width: 1.4),
-            )
+    return _ListCard(
+      onTap: () => _showDetails(context),
+      borderColor: isSuperAdmin ? AppTheme.accent : null,
+      leading: Container(
+        width: 42,
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSuperAdmin
+              ? AppTheme.accent.withValues(alpha: 0.18)
+              : AppTheme.surfaceSoft,
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+          style: TextStyle(
+            color: isSuperAdmin ? AppTheme.accentDeep : AppTheme.primary,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      title: user.name,
+      chip: isSuperAdmin
+          ? const _Chip(text: 'Super Admin', color: AppTheme.accentDeep)
+          : user.isHostelAdmin
+          ? const _Chip(text: 'Admin')
           : null,
+      lines: [
+        (contact.isEmpty ? 'No email' : contact, AppTheme.textSecondary),
+        (place, hostel == null ? AppTheme.textSecondary : AppTheme.primary),
+      ],
+    );
+  }
+}
+
+/// One line of the Users or Hostels list.
+class _ListCard extends StatelessWidget {
+  const _ListCard({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.lines,
+    required this.onTap,
+    this.chip,
+    this.borderColor,
+  });
+
+  final Widget leading;
+  final String title;
+  final List<(String, Color)> lines;
+  final VoidCallback onTap;
+  final Widget? chip;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: borderColor ?? AppTheme.primary.withValues(alpha: 0.16),
+          width: 1.2,
+        ),
+      ),
       child: InkWell(
-        onTap: () => _showDetails(context),
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
           child: Row(
             children: [
-              // Name on the left, with the admin tag when it applies.
+              leading,
+              const SizedBox(width: 12),
               Expanded(
-                flex: 4,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      user.name,
-                      maxLines: 2,
+                      title,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppTheme.textPrimary,
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    if (isSuperAdmin)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 4),
-                        child: _Chip(
-                          text: 'Super Admin',
-                          icon: Icons.shield_outlined,
-                          color: Color(0xFF9A6A00),
+                    for (final (text, color) in lines)
+                      Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    if (user.isHostelAdmin)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 4),
-                        child: _Chip(text: 'Admin'),
-                      ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              // Email over hostel on the right.
-              Expanded(
-                flex: 6,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      contact.isEmpty ? 'No email' : contact,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      place,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: hostel == null
-                            ? AppTheme.textSecondary
-                            : AppTheme.primary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              if (chip != null) ...[const SizedBox(width: 8), chip!],
+              const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
             ],
           ),
         ),
@@ -855,11 +1025,13 @@ class _HostelsTab extends StatefulWidget {
   const _HostelsTab({
     required this.data,
     required this.billing,
+    required this.filter,
     required this.onRefresh,
   });
 
   final AdminSnapshot data;
   final AdminBilling billing;
+  final ValueNotifier<HostelFilter> filter;
   final Future<void> Function() onRefresh;
 
   @override
@@ -1138,12 +1310,34 @@ class _HostelsTabState extends State<_HostelsTab>
   Widget build(BuildContext context) {
     super.build(context);
 
-    final hostels = widget.data.searchHostels(_searchController.text);
+    return ValueListenableBuilder<HostelFilter>(
+      valueListenable: widget.filter,
+      builder: (context, filter, _) => _list(context, filter),
+    );
+  }
+
+  Widget _list(BuildContext context, HostelFilter filter) {
+    final now = DateTime.now();
+    HostelSubscription subscriptionOf(AdminHostel hostel) =>
+        widget.billing.subscriptionOf(hostel.id);
+    final found = widget.data.searchHostels(_searchController.text);
+    final hostels = found
+        .where((hostel) => filter.matches(subscriptionOf(hostel), now))
+        .toList();
+    // The ones ending first come first.
+    if (filter == HostelFilter.endingSoon) {
+      hostels.sort(
+        (a, b) =>
+            subscriptionOf(a)
+                .daysLeft(now)
+                .compareTo(subscriptionOf(b).daysLeft(now)),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         itemCount: hostels.length + 2,
         itemBuilder: (context, index) {
           if (index == 0) {
@@ -1156,76 +1350,73 @@ class _HostelsTabState extends State<_HostelsTab>
 
           if (index == 1) {
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                hostels.length == 1 ? '1 hostel' : '${hostels.length} hostels',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: AppTheme.textSecondary),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final option in HostelFilter.values)
+                    ChoiceChip(
+                      label: Text(
+                        '${option.label} '
+                        '${found.where((h) => option.matches(subscriptionOf(h), now)).length}',
+                      ),
+                      selected: option == filter,
+                      onSelected: (_) => widget.filter.value = option,
+                    ),
+                ],
               ),
             );
           }
 
           final hostel = hostels[index - 2];
+          final subscription = subscriptionOf(hostel);
           final memberCount = hostel.memberIds.length;
-          final (status, statusColor) = _statusOf(
-            widget.billing.subscriptionOf(hostel.id),
-          );
+          final (status, statusColor) = _statusOf(subscription);
+          final daysLeft = subscription.daysLeft(now);
+          final isSoon = HostelFilter.endingSoon.matches(subscription, now);
+          final color = isSoon ? AppTheme.accentDeep : statusColor;
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Card(
+            child: _ListCard(
               key: ValueKey(hostel.id),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => _showDetails(hostel),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              hostel.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppTheme.textPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              status,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: statusColor,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        memberCount == 1 ? '1 user' : '$memberCount users',
-                        style: const TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ],
-                  ),
+              onTap: () => _showDetails(hostel),
+              borderColor: isSoon ? AppTheme.accent : null,
+              // Days left, or a lock when nothing can be changed.
+              leading: Container(
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                child: subscription.canEdit(now)
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${daysLeft}d',
+                            style: TextStyle(
+                              color: color,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Icon(Icons.lock_outline, color: color, size: 21),
               ),
+              title: hostel.name,
+              lines: [
+                (status, color),
+                (
+                  memberCount == 1 ? '1 user' : '$memberCount users',
+                  AppTheme.textSecondary,
+                ),
+              ],
             ),
           );
         },
@@ -1461,10 +1652,9 @@ class _MemberLine extends StatelessWidget {
 // Small shared pieces
 // ─────────────────────────────────────────────────────────────
 class _Chip extends StatelessWidget {
-  const _Chip({required this.text, this.icon, this.color = AppTheme.primary});
+  const _Chip({required this.text, this.color = AppTheme.primary});
 
   final String text;
-  final IconData? icon;
   final Color color;
 
   @override
@@ -1475,22 +1665,13 @@ class _Chip extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
