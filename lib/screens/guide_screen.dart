@@ -208,19 +208,32 @@ const guideSections = [
             'Initial Share and Shop Due. Tap it to see every manager.',
       ),
       (
-        'Rental & Extra Cost',
+        'Rental Cost',
         'When it is on, admins set each member\'s rent and the shared '
             'bills, such as Wi-Fi and electricity; bills are split equally '
             'and carry on to the next month until an admin changes them. '
-            'For something bought once, such as a broom, use {b:Only for '
-            'This Month}: who paid, what for and how much. It is split '
-            'equally, the payer gets it back, and it stays in its month.',
+            'Tap a member to see their rent and bills.',
       ),
       (
-        'Meal + Rental & Extra',
-        'With Rental & Extra Cost on, admins can also show each member\'s '
-            'meal balance and rental cost together, and what they pay or '
-            'collect in all.',
+        'Extra Cost',
+        'For something bought once, such as a broom: admins add the '
+            '{b:Contributor}, {b:Description} and {b:Amount}. It is split '
+            'equally, the contributor gets it back, and it stays in its '
+            'month.',
+      ),
+      (
+        'Who Shares',
+        'Admins can leave a member out of Rental Cost or Extra Cost from '
+            '{b:Balance Options → Who Shares}; the others then share it. '
+            'Rental stays as set in later months, Extra is for that month. '
+            'Meals are not affected.',
+      ),
+      (
+        'Total Calculation',
+        'Shows by itself once a Rental Cost or Extra Cost is added: each '
+            'member\'s meals and those costs together. Share it as a '
+            'picture or copy it. In an opened row, {g:+} is to be received '
+            'and {r:−} is to be paid.',
       ),
       (
         'Month Trend',
@@ -267,10 +280,10 @@ const guideSections = [
       (
         'What It Records',
         'Who did what and when, with the old and new figures, such as '
-            '{g:Lunch 1 → 2}: meals, expenses, Rental & Extra Cost, and '
+            '{g:Lunch 1 → 2}: meals, expenses, Rental Cost, Extra Cost, and '
             'figures such as Min Meals when they are saved, and turning Min '
-            'Meals, Shop Due or Rental & Extra Cost on or off, since that '
-            'changes balances. Permissions and options that only show or '
+            'Meals, Shop Due, Rental Cost or Extra Cost on or off, since '
+            'that changes balances. Permissions and options that only show or '
             'hide something, such as Month Trend, are not recorded.',
       ),
       (
@@ -307,8 +320,9 @@ const guideSections = [
       (
         'Remove a Member',
         'Admins tap a member and {r:Remove from Hostel}. With meals or '
-            'expenses this month, they choose how it counts: {b:Remove All}, '
-            '{b:Keep Actual Records Only} or {b:Keep Normal Calculation}.',
+            'expenses this month, they choose how it counts: {b:Leave Out of '
+            'This Month}, {b:Charge Eaten Meals Only} or {b:Charge at Least '
+            'Min Meals}.',
       ),
       (
         'Leave Hostel',
@@ -326,7 +340,7 @@ const guideSections = [
       (
         'Member Settings',
         '{b:Allow New Members}, {b:Add Member Without App}, {b:Duty '
-            'Roster} and {b:Remove All Limits}, which sets when Remove All is '
+            'Roster} and {b:Leave Out Limits}, which sets when leaving someone out is '
             'offered: under 5 meals and ৳200 unless changed. Make an admin '
             'or remove someone from {b:Hostel Details}.',
       ),
@@ -340,8 +354,8 @@ const guideSections = [
       ),
       (
         'Balance Options',
-        'Switch {b:Min Meals}, {b:Shop Due}, {b:Initial Share}, {b:Rental & '
-            'Extra Cost}, {b:Meal + Rental & Extra}, {b:Best Manager} and '
+        'Switch {b:Min Meals}, {b:Shop Due}, {b:Initial Share}, {b:Rental '
+            'Cost}, {b:Extra Cost}, {b:Best Manager} and '
             '{b:Month Trend} on or off, here or '
             'with {b:More Options} on the Balance page. A '
             'switch changes this month and the months after it; earlier '

@@ -10,7 +10,7 @@ import 'meal_plan.dart';
 class MonthOnlyCostService {
   MonthOnlyCostService._();
 
-  static const String _section = 'Only for This Month';
+  static const String _section = 'Extra Cost';
 
   static DocumentReference<Map<String, dynamic>> _settings(
     String groupId,
@@ -24,7 +24,7 @@ class MonthOnlyCostService {
   static String _amount(double value) =>
       value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(2);
 
-  /// "৳100 · Paid by Rahim · Only for This Month".
+  /// "৳100 · Paid by Rahim · Extra Cost".
   static String _details(MonthOnlyCost cost) =>
       '৳${_amount(cost.amount)} · Paid by ${cost.memberName} · $_section';
 

@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'subscription_service.dart';
+
 /// A user account, as the super admin sees it.
 class AdminUser {
   const AdminUser({
@@ -274,5 +276,32 @@ class SuperAdminService {
     batch.delete(group);
 
     await batch.commit();
+  }
+}
+
+/// Which hostels the super admin's list shows.
+enum HostelFilter {
+  all('All'),
+  active('Active'),
+  endingSoon('Ending Soon'),
+  readOnly('Read-Only');
+
+  const HostelFilter(this.label);
+
+  final String label;
+
+  /// A hostel ends soon when it has this many days left, or fewer.
+  static const int soonDays = 30;
+
+  bool matches(HostelSubscription subscription, DateTime now) {
+    final canEdit = subscription.canEdit(now);
+
+    return switch (this) {
+      HostelFilter.all => true,
+      HostelFilter.active => canEdit,
+      HostelFilter.endingSoon =>
+        canEdit && subscription.daysLeft(now) <= soonDays,
+      HostelFilter.readOnly => !canEdit,
+    };
   }
 }

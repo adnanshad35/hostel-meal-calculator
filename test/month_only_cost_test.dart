@@ -40,7 +40,7 @@ void main() {
     _member('jamil'),
   ];
 
-  group('Only for This Month', () {
+  group('Extra Cost', () {
     test('is shared equally, and the payer gets it back', () {
       final settlements = FixedCostsCalculator.settle(
         members: members,
@@ -131,6 +131,62 @@ void main() {
     });
   });
 
+  group('Rental Cost and Extra Cost switches', () {
+    const month = '2026-11';
+    HostelSettings read(Map<String, dynamic> options) =>
+        HostelSettings.fromGroupData({'options': options});
+
+    test('Extra Cost stays on where the old single switch was on', () {
+      final options = read({
+        'fixedCostsChanges': {'2026-10': true},
+      }).balanceOptions;
+
+      expect(options.usesFixedCosts(month), isTrue);
+      expect(options.usesExtraCost(month), isTrue);
+    });
+
+    test('each is switched without the other', () {
+      const start = BalanceOptions();
+      final rental = start.withFixedCosts(true, month);
+      expect(rental.usesFixedCosts(month), isTrue);
+      expect(rental.usesExtraCost(month), isFalse);
+
+      final extra = start.withExtraCost(true, month);
+      expect(extra.usesFixedCosts(month), isFalse);
+      expect(extra.usesExtraCost(month), isTrue);
+
+      final both = extra.withFixedCosts(true, month);
+      expect(both.usesFixedCosts(month), isTrue);
+      expect(both.usesExtraCost(month), isTrue);
+    });
+
+    test('turning one off leaves the other and earlier months', () {
+      final old = read({
+        'fixedCostsChanges': {'2026-10': true},
+      }).balanceOptions;
+
+      final noRental = old.withFixedCosts(false, month);
+      expect(noRental.usesFixedCosts(month), isFalse);
+      expect(noRental.usesExtraCost(month), isTrue);
+      expect(noRental.usesFixedCosts('2026-10'), isTrue);
+
+      final noExtra = old.withExtraCost(false, month);
+      expect(noExtra.usesExtraCost(month), isFalse);
+      expect(noExtra.usesFixedCosts(month), isTrue);
+      expect(noExtra.usesExtraCost('2026-10'), isTrue);
+    });
+
+    test('the choice is saved and read back', () {
+      final saved = HostelSettings(
+        balanceOptions: const BalanceOptions().withFixedCosts(true, month),
+      ).optionsMap();
+      final options = read(saved).balanceOptions;
+
+      expect(options.usesFixedCosts(month), isTrue);
+      expect(options.usesExtraCost(month), isFalse);
+    });
+  });
+
   group('switches recorded in Accountability', () {
     const month = '2026-11';
     const before = HostelSettings();
@@ -149,7 +205,10 @@ void main() {
       ]);
       expect(changes(options.withShopDue(false, month)), [('Shop Due', false)]);
       expect(changes(options.withFixedCosts(true, month)), [
-        ('Rental & Extra Cost', true),
+        ('Rental Cost', true),
+      ]);
+      expect(changes(options.withExtraCost(true, month)), [
+        ('Extra Cost', true),
       ]);
     });
 

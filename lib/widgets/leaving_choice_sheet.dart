@@ -5,7 +5,7 @@ import '../services/month_rules.dart';
 import '../theme/app_theme.dart';
 
 /// Shows a member's month and lets an admin choose how it counts now
-/// that they are leaving. Remove All is offered only within [limits].
+/// that they are leaving. Leaving them out is offered only within [limits].
 /// Returns null when the admin backs out.
 Future<LeavingChoice?> showLeavingChoiceSheet(
   BuildContext context, {
@@ -65,7 +65,7 @@ class _LeavingChoiceSheetState extends State<_LeavingChoiceSheet> {
     if (!_isSimple) return choice.label;
     return choice == LeavingChoice.removeAll
         ? 'No, Remove From This Month'
-        : 'Yes, Count Real Meals Only';
+        : 'Yes, Charge Eaten Meals Only';
   }
 
   List<LeavingChoice> get _choices => [

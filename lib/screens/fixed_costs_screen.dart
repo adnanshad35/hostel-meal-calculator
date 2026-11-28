@@ -243,7 +243,7 @@ class _FixedCostsScreenState extends State<FixedCostsScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Rental & Extra Cost')),
+      appBar: AppBar(title: const Text('Rental Cost')),
       body: Form(
         key: _formKey,
         child: ListView(

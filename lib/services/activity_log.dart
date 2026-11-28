@@ -140,11 +140,7 @@ class Activity {
       ),
       ActivityKind.settingOn => (actorName, 'turned on', subject),
       ActivityKind.settingOff => (actorName, 'turned off', subject),
-      ActivityKind.fixedCostsSet => (
-        actorName,
-        'changed',
-        'Rental & Extra Cost',
-      ),
+      ActivityKind.fixedCostsSet => (actorName, 'changed', 'Rental Cost'),
     };
   }
 
