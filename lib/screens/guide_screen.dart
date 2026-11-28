@@ -258,7 +258,7 @@ const guideSections = [
       ),
       (
         'Older Months',
-        'Only the summary is kept: meal rate, total meals, total expense '
+        'Only the summary is shown: meal rate, total meals, total expense '
             'and each member\'s figures.',
       ),
       (

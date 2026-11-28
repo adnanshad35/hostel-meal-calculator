@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import 'group_member_service.dart';
@@ -12,8 +13,9 @@ import 'monthly_calculator.dart';
 /// When a month's meals and expenses may still be changed.
 ///
 /// A month is open while it runs and for the first [lastEditDay] days
-/// of the next one; after that it is locked. Its records are kept in
-/// full for one more month, then only its summary is kept.
+/// of the next one; after that it is locked. Its entries are shown for
+/// one more month, then only its summary is. No entry is ever deleted
+/// for being old.
 class MonthLock {
   MonthLock._();
 
@@ -44,8 +46,8 @@ class MonthLock {
         !canEdit(month, now);
   }
 
-  /// True when [month]'s own records are no longer kept at [now]:
-  /// only its summary is. Last month is kept in full.
+  /// True when [month]'s own records are no longer shown at [now]:
+  /// only its summary is. Last month is shown in full.
   static bool isSummaryOnly(DateTime month, DateTime now) {
     return DateTime(
       month.year,
@@ -128,8 +130,9 @@ class MonthSummary {
   }
 }
 
-/// Saves each past month's summary and clears the records that are no
-/// longer kept. Run by an admin's app, since there is no server.
+/// Saves each past month's summary. Run by an admin's app, since there
+/// is no server. It goes by the server's date, never the phone's, so a
+/// wrong phone date cannot close a month early. It deletes nothing.
 class MonthArchive {
   MonthArchive._();
 
@@ -145,11 +148,31 @@ class MonthArchive {
     if (!_done.add(groupId)) return;
 
     try {
-      await _run(groupId, DateTime.now());
+      await _run(groupId, await _serverNow());
     } catch (error) {
       _done.remove(groupId);
       debugPrint('Month archive failed: $error');
     }
+  }
+
+  /// The time now by the server, written to the admin's own profile and
+  /// read back. Throws when offline, and the summaries wait.
+  static Future<DateTime> _serverNow() async {
+    const limit = Duration(seconds: 10);
+    final profile = FirebaseFirestore.instance
+        .collection('users')
+        .doc(FirebaseAuth.instance.currentUser!.uid);
+
+    await profile
+        .set({
+          'clockCheckedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true))
+        .timeout(limit);
+    final saved = await profile
+        .get(const GetOptions(source: Source.server))
+        .timeout(limit);
+
+    return (saved.data()!['clockCheckedAt'] as Timestamp).toDate();
   }
 
   static Future<void> _run(String groupId, DateTime now) async {
@@ -184,8 +207,7 @@ class MonthArchive {
         'shopDue': (settings?['shopDue'] as num?)?.toDouble() ?? 0,
       };
 
-      // Once a summary is final, nothing changes, except clearing the
-      // records it was made from.
+      // Once a summary is final, nothing changes.
       if (!hasFinalSummary) {
         members ??= [
           for (final member in await GroupMemberService.fetchActive(groupId))
@@ -209,16 +231,6 @@ class MonthArchive {
         await reference.set({
           ...kept,
           'summary': MonthSummary.toMap(result, isFinal: isFinal),
-        }, SetOptions(merge: true));
-        if (!isFinal) continue;
-      }
-
-      if (MonthLock.isSummaryOnly(month, now) &&
-          settings?['recordsErased'] != true) {
-        await _eraseRecords(groupId, month);
-        await reference.set({
-          ...kept,
-          'recordsErased': true,
         }, SetOptions(merge: true));
       }
     }
@@ -267,21 +279,5 @@ class MonthArchive {
       shopDue: shopDue,
       rules: rules,
     );
-  }
-
-  /// Deletes [month]'s meal entries and expenses, a batch at a time.
-  static Future<void> _eraseRecords(String groupId, DateTime month) async {
-    final documents = [
-      ...(await MonthRecords.meals(groupId, month).get()).docs,
-      ...(await MonthRecords.expenses(groupId, month).get()).docs,
-    ];
-
-    for (var start = 0; start < documents.length; start += 400) {
-      final batch = FirebaseFirestore.instance.batch();
-      for (final document in documents.skip(start).take(400)) {
-        batch.delete(document.reference);
-      }
-      await batch.commit();
-    }
   }
 }

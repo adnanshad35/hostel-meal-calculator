@@ -468,7 +468,7 @@ class _HostelOverviewState extends State<_HostelOverview> {
         .doc(MonthlyCalculator.monthKey(_now))
         .snapshots();
 
-    // Saves past months' summaries and clears records no longer kept.
+    // Saves past months' summaries.
     if (widget.isAdmin) MonthArchive.runOnce(widget.groupId);
 
     _waitForMealTime();

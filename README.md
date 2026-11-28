@@ -228,7 +228,7 @@ Added is shown in green, changed in gold, and deleted or removed in red. Each re
 **Month lock.** A month's meals and expenses can be added, changed or deleted until the 7th of the next month (Bangladesh time), by everyone, admins included. After that:
 
 - **Last month** is closed: every detail stays visible, but nothing can change.
-- **Older months** keep only their summary: meal rate, total meals, total expense and each member's figures.
+- **Older months** show only their summary: meal rate, total meals, total expense and each member's figures. Their entries are not deleted.
 
 The lock is enforced by the security rules using the server's clock, not just hidden in the app.
 
