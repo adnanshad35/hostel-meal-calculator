@@ -65,6 +65,9 @@ class HostelSettings {
         initialShare: option('initialShareEnabled') == true,
         bestManager: option('bestManagerEnabled') == true,
         fixedCostsChanges: _changes(options['fixedCostsChanges']),
+        extraCostChanges: options['extraCostChanges'] is Map
+            ? _changes(options['extraCostChanges'])
+            : null,
         monthTrend: options['monthTrendEnabled'] != false,
         mealPlusFixed: options['mealPlusFixedEnabled'] == true,
       ),
@@ -112,7 +115,7 @@ class HostelSettings {
   /// the month to the 5th of the next.
   final bool specialPermission;
 
-  /// When Remove All is offered for a member who left.
+  /// When a member who left may be left out of the month.
   final RemoveAllLimits removeAllLimits;
 
   /// Which figures the Balance page uses.
@@ -160,6 +163,7 @@ class HostelSettings {
       'initialShareEnabled': balanceOptions.initialShare,
       'bestManagerEnabled': balanceOptions.bestManager,
       'fixedCostsChanges': balanceOptions.fixedCostsChanges,
+      'extraCostChanges': balanceOptions.extraCostSwitches,
       'monthTrendEnabled': balanceOptions.monthTrend,
       'mealPlusFixedEnabled': balanceOptions.mealPlusFixed,
     };
@@ -181,6 +185,7 @@ class BalanceOptions {
     this.initialShare = false,
     this.bestManager = false,
     this.fixedCostsChanges = const {},
+    this.extraCostChanges,
     this.monthTrend = true,
     this.mealPlusFixed = false,
   });
@@ -198,15 +203,25 @@ class BalanceOptions {
   /// cheapest, against the month's average.
   final bool bestManager;
 
-  /// Rent and shared bills, set by admins. Off until switched on, and
-  /// remembered by month like Min Meals.
+  /// Rental Cost: rent and shared bills, set by admins. Off until
+  /// switched on, and remembered by month like Min Meals.
   final Map<String, bool> fixedCostsChanges;
+
+  /// Extra Cost: one-off purchases of a month. Null until saved by a
+  /// version with its own switch; it was part of Rental Cost before,
+  /// and follows that switch until then.
+  final Map<String, bool>? extraCostChanges;
+
+  /// The switches that decide Extra Cost.
+  Map<String, bool> get extraCostSwitches =>
+      extraCostChanges ?? fixedCostsChanges;
 
   /// When on, the Balance page shows the month's day-by-day chart.
   final bool monthTrend;
 
-  /// When on, with Fixed Costs, the Balance page also shows each
-  /// member's meal balance and fixed cost added together.
+  /// No longer used: Total Calculation shows by itself whenever there
+  /// is a cost. Kept so saving does not change what earlier versions
+  /// read.
   final bool mealPlusFixed;
 
   /// The last switch made in [monthKey] or before it.
@@ -251,7 +266,10 @@ class BalanceOptions {
   bool usesFixedCosts(String monthKey) =>
       _isOnIn(fixedCostsChanges, monthKey, byDefault: false);
 
-  /// The month Fixed Costs were last switched on, up to [monthKey].
+  bool usesExtraCost(String monthKey) =>
+      _isOnIn(extraCostSwitches, monthKey, byDefault: false);
+
+  /// The month Rental Cost was last switched on, up to [monthKey].
   /// Only figures saved from then on count, so rent entered long ago,
   /// before a switch off, never comes back by itself. Null when off.
   String? fixedCostsSince(String monthKey) {
@@ -283,6 +301,7 @@ class BalanceOptions {
     bool? initialShare,
     bool? bestManager,
     Map<String, bool>? fixedCostsChanges,
+    Map<String, bool>? extraCostChanges,
     bool? monthTrend,
     bool? mealPlusFixed,
   }) {
@@ -292,6 +311,7 @@ class BalanceOptions {
       initialShare: initialShare ?? this.initialShare,
       bestManager: bestManager ?? this.bestManager,
       fixedCostsChanges: fixedCostsChanges ?? this.fixedCostsChanges,
+      extraCostChanges: extraCostChanges ?? this.extraCostChanges,
       monthTrend: monthTrend ?? this.monthTrend,
       mealPlusFixed: mealPlusFixed ?? this.mealPlusFixed,
     );
@@ -309,9 +329,21 @@ class BalanceOptions {
 
   BalanceOptions withBestManager(bool isOn) => _copy(bestManager: isOn);
 
+  /// Rental Cost on or off. Extra Cost keeps what it was.
   BalanceOptions withFixedCosts(bool isOn, String monthKey) => _copy(
     fixedCostsChanges: _switched(
       fixedCostsChanges,
+      isOn,
+      monthKey,
+      byDefault: false,
+    ),
+    extraCostChanges: extraCostSwitches,
+  );
+
+  /// Extra Cost on or off. Rental Cost keeps what it was.
+  BalanceOptions withExtraCost(bool isOn, String monthKey) => _copy(
+    extraCostChanges: _switched(
+      extraCostSwitches,
       isOn,
       monthKey,
       byDefault: false,
@@ -350,7 +382,7 @@ class HostelSettingsService {
   /// such as a setting a newer app version added, is lost. Only a
   /// hostel admin can save; the security rules check it.
   ///
-  /// Turning Min Meals, Shop Due or Rental & Extra Cost on or off is
+  /// Turning Min Meals, Shop Due, Rental Cost or Extra Cost on or off is
   /// recorded in Accountability, since it changes every member's
   /// balance. Switches that only show or hide something, such as Month
   /// Trend, and member permissions are not.
@@ -408,9 +440,14 @@ class HostelSettingsService {
         ),
         ('Shop Due', was.usesShopDue(monthKey), now.usesShopDue(monthKey)),
         (
-          'Rental & Extra Cost',
+          'Rental Cost',
           was.usesFixedCosts(monthKey),
           now.usesFixedCosts(monthKey),
+        ),
+        (
+          'Extra Cost',
+          was.usesExtraCost(monthKey),
+          now.usesExtraCost(monthKey),
         ),
       ])
         if (wasOn != isOn) (name, isOn),

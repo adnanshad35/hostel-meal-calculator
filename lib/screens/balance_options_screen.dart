@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../services/hostel_settings.dart';
 import '../services/monthly_calculator.dart';
 import '../widgets/app_tiles.dart';
+import 'who_shares_screen.dart';
 
 /// Which figures the Balance page uses: Min Meals, Shop Due, Initial
 /// Share and Best Manager. Opened from Admin Settings, or from the +
@@ -99,7 +100,7 @@ class _BalanceOptionsScreenState extends State<BalanceOptionsScreen> {
                   ),
                   SwitchTile(
                     icon: Icons.home_work_outlined,
-                    title: 'Rental & Extra Cost',
+                    title: 'Rental Cost',
                     value: options.usesFixedCosts(thisMonth),
                     onChanged: (isOn) => _save(
                       settings.copyWith(
@@ -107,17 +108,16 @@ class _BalanceOptionsScreenState extends State<BalanceOptionsScreen> {
                       ),
                     ),
                   ),
-                  if (options.usesFixedCosts(thisMonth))
-                    SwitchTile(
-                      icon: Icons.add_card_outlined,
-                      title: 'Meal + Rental & Extra',
-                      value: options.mealPlusFixed,
-                      onChanged: (isOn) => _save(
-                        settings.copyWith(
-                          balanceOptions: options.withMealPlusFixed(isOn),
-                        ),
+                  SwitchTile(
+                    icon: Icons.shopping_basket_outlined,
+                    title: 'Extra Cost',
+                    value: options.usesExtraCost(thisMonth),
+                    onChanged: (isOn) => _save(
+                      settings.copyWith(
+                        balanceOptions: options.withExtraCost(isOn, thisMonth),
                       ),
                     ),
+                  ),
                   SwitchTile(
                     icon: Icons.emoji_events_outlined,
                     title: 'Best Manager',
@@ -140,6 +140,19 @@ class _BalanceOptionsScreenState extends State<BalanceOptionsScreen> {
                   ),
                 ],
               ),
+              if (options.usesFixedCosts(thisMonth) ||
+                  options.usesExtraCost(thisMonth)) ...[
+                const SizedBox(height: 22),
+                NavTile(
+                  icon: Icons.group_outlined,
+                  title: 'Who Shares',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => WhoSharesScreen(groupId: widget.groupId),
+                    ),
+                  ),
+                ),
+              ],
               // Min Meals and Shop Due open from the 25th to the 5th,
               // unless this is on.
               if (options.usesMinimumMeals(thisMonth) ||

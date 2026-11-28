@@ -122,10 +122,10 @@ class _GroupSettingsScreenState extends State<GroupSettingsScreen> {
         title: 'Duty Roster',
         onTap: () => _open(DutyRosterScreen(groupId: widget.groupId)),
       ),
-      // When Remove All is offered for a member who leaves.
+      // When a member who leaves may be left out of the month.
       GroupTile(
         icon: Icons.person_remove_outlined,
-        title: 'Remove All Limits',
+        title: 'Leave Out Limits',
         trailing: _LimitsLabel(settings.removeAllLimits),
         onTap: () => _editLimits(settings),
       ),
@@ -532,7 +532,7 @@ class _GroupSettingsScreenState extends State<GroupSettingsScreen> {
     }
   }
 
-  /// Lets an admin change when Remove All is offered.
+  /// Lets an admin change when leaving a member out is offered.
   Future<void> _editLimits(HostelSettings settings) async {
     final limits = await showDialog<RemoveAllLimits>(
       context: context,
@@ -785,9 +785,9 @@ class _DeparturesGroup extends StatelessWidget {
   }
 
   static String _shortLabel(LeavingChoice choice) => switch (choice) {
-    LeavingChoice.normal => 'Normal',
-    LeavingChoice.actualOnly => 'Actual Only',
-    LeavingChoice.removeAll => 'Removed',
+    LeavingChoice.normal => 'Min Meals',
+    LeavingChoice.actualOnly => 'Eaten Only',
+    LeavingChoice.removeAll => 'Left Out',
   };
 }
 
@@ -813,7 +813,7 @@ class _LimitsLabel extends StatelessWidget {
   }
 }
 
-/// The two limits for Remove All: fewer meals and less paid than these.
+/// The two limits for leaving a member out: fewer meals and less paid than these.
 class _LimitsDialog extends StatefulWidget {
   const _LimitsDialog({required this.initial});
 
@@ -855,11 +855,11 @@ class _LimitsDialogState extends State<_LimitsDialog> {
     final expense = _read(_expense);
 
     return AlertDialog(
-      title: const Text('Remove All Limits'),
+      title: const Text('Leave Out Limits'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Remove All is offered only for a member below both.'),
+          const Text('Offered only for a member below both.'),
           const SizedBox(height: 16),
           TextField(
             controller: _meals,

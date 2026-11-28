@@ -15,9 +15,9 @@ enum LeavingChoice {
   removeAll;
 
   String get label => switch (this) {
-    LeavingChoice.normal => 'Keep Normal Calculation',
-    LeavingChoice.actualOnly => 'Keep Actual Records Only',
-    LeavingChoice.removeAll => 'Remove All',
+    LeavingChoice.normal => 'Charge at Least Min Meals',
+    LeavingChoice.actualOnly => 'Charge Eaten Meals Only',
+    LeavingChoice.removeAll => 'Leave Out of This Month',
   };
 
   static LeavingChoice? fromName(Object? name) {
@@ -157,7 +157,7 @@ class MonthRules {
   }
 }
 
-/// When Remove All may be offered: only for a member with fewer than
+/// When Leave Out of This Month may be offered: only for a member with fewer than
 /// [maxMeals] meals and less than [maxExpense] paid in the month, so
 /// removing them barely changes anyone's balance.
 class RemoveAllLimits {

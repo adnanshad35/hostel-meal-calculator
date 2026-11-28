@@ -87,6 +87,53 @@ class MonthOnlyCost {
   }
 }
 
+/// The two costs a member can be left out of.
+enum CostType {
+  rental('Rental Cost', 'Rental', 'rentalExcluded'),
+  extra('Extra Cost', 'Extra', 'extraExcluded');
+
+  const CostType(this.title, this.shortTitle, this.excludedField);
+
+  final String title;
+  final String shortTitle;
+
+  /// The month settings field listing who does not share it.
+  final String excludedField;
+}
+
+/// Who an admin left out of a cost. Everyone shares it until then.
+class CostExclusions {
+  CostExclusions._();
+
+  static Set<String> read(Object? data) =>
+      data is List ? data.whereType<String>().toSet() : <String>{};
+
+  /// Who is left out of [cost] in [monthKey]. Rental Cost repeats each
+  /// month, so the last list saved up to it applies; Extra Cost is for
+  /// its own month only.
+  static Set<String> of(
+    Map<String, Map<String, dynamic>> settingsByMonth,
+    String monthKey,
+    CostType cost,
+  ) {
+    if (cost == CostType.extra) {
+      return read(settingsByMonth[monthKey]?[cost.excludedField]);
+    }
+
+    String? last;
+    for (final entry in settingsByMonth.entries) {
+      if (entry.key.compareTo(monthKey) <= 0 &&
+          entry.value[cost.excludedField] is List &&
+          (last == null || entry.key.compareTo(last) > 0)) {
+        last = entry.key;
+      }
+    }
+    return last == null
+        ? <String>{}
+        : read(settingsByMonth[last]![cost.excludedField]);
+  }
+}
+
 /// What one member finally pays or receives for the month, once rent
 /// and shared bills are added to their meal balance.
 class MemberSettlement {
@@ -98,6 +145,8 @@ class MemberSettlement {
     required this.billShare,
     this.monthOnlyShare = 0,
     this.paid = 0,
+    this.rentalOff = false,
+    this.extraOff = false,
   });
 
   final String id;
@@ -115,13 +164,20 @@ class MemberSettlement {
   final double monthOnlyShare;
   final double paid;
 
-  /// Their share of the Only for This Month costs less what they paid;
+  /// Their share of the Extra Cost less what they paid;
   /// negative when they paid more than their share.
   double get monthOnly => monthOnlyShare - paid;
 
-  /// Rent, bills and Only for This Month together: what they owe, or,
-  /// when negative, what they get back.
-  double get fixedTotal => rent + billShare + monthOnly;
+  /// True when an admin left them out of Rental Cost or Extra Cost.
+  final bool rentalOff;
+  final bool extraOff;
+
+  /// Rental Cost: rent and their share of the bills.
+  double get rentalTotal => rent + billShare;
+
+  /// Rental Cost and Extra Cost together: what they owe, or, when
+  /// negative, what they get back.
+  double get fixedTotal => rentalTotal + monthOnly;
 
   /// Positive when the member should receive, negative when they owe.
   double get exactTotal => mealBalance - fixedTotal;
@@ -150,7 +206,8 @@ class FixedCosts {
 /// Adds rent and equally shared bills to the monthly meal calculation.
 ///
 /// Rent is entered per member. Shared bills are divided equally among
-/// the current members; former members are not charged a share.
+/// the current members; former members, and those an admin left out,
+/// are not charged a share.
 class FixedCostsCalculator {
   FixedCostsCalculator._();
 
@@ -158,12 +215,19 @@ class FixedCostsCalculator {
     return bills.fold<double>(0, (total, bill) => total + bill.amount);
   }
 
-  /// Each current member's equal share of the shared bills.
+  /// How many share a cost: current members not in [off].
+  static int sharers(List<MemberCalculation> members, Set<String> off) =>
+      members
+          .where((member) => !member.isFormer && !off.contains(member.id))
+          .length;
+
+  /// Each sharing member's equal share of the shared bills.
   static double billShare({
     required List<MemberCalculation> members,
     required List<SharedBill> bills,
+    Set<String> off = const {},
   }) {
-    final payers = members.where((member) => !member.isFormer).length;
+    final payers = sharers(members, off);
     if (payers == 0) return 0;
 
     return totalBills(bills) / payers;
@@ -173,29 +237,45 @@ class FixedCostsCalculator {
     return costs.fold<double>(0, (total, cost) => total + cost.amount);
   }
 
-  /// Each current member's equal share of [costs].
+  /// Each sharing member's equal share of [costs].
   static double monthOnlyShare({
     required List<MemberCalculation> members,
     required List<MonthOnlyCost> costs,
+    Set<String> off = const {},
   }) {
-    final payers = members.where((member) => !member.isFormer).length;
+    final payers = sharers(members, off);
     if (payers == 0) return 0;
 
     return totalMonthOnly(costs) / payers;
   }
 
+  /// [rentalOff] and [extraOff] are the members an admin left out.
   static List<MemberSettlement> settle({
     required List<MemberCalculation> members,
     required Map<String, double> rents,
     required List<SharedBill> bills,
     List<MonthOnlyCost> monthOnly = const [],
+    Set<String> rentalOff = const {},
+    Set<String> extraOff = const {},
   }) {
-    final share = billShare(members: members, bills: bills);
-    final monthShare = monthOnlyShare(members: members, costs: monthOnly);
+    final share = billShare(members: members, bills: bills, off: rentalOff);
+    final monthShare = monthOnlyShare(
+      members: members,
+      costs: monthOnly,
+      off: extraOff,
+    );
+
+    // Paid back only when there is someone to share it.
     final paid = <String, double>{};
-    for (final cost in monthOnly) {
-      paid[cost.memberId] = (paid[cost.memberId] ?? 0) + cost.amount;
+    final names = <String, String>{};
+    if (sharers(members, extraOff) > 0) {
+      for (final cost in monthOnly) {
+        paid[cost.memberId] = (paid[cost.memberId] ?? 0) + cost.amount;
+        names[cost.memberId] = cost.memberName;
+      }
     }
+
+    final ids = {for (final member in members) member.id};
 
     return [
       for (final member in members)
@@ -203,11 +283,29 @@ class FixedCostsCalculator {
           id: member.id,
           name: member.name,
           mealBalance: member.exactBalance,
-          rent: rents[member.id] ?? 0,
-          billShare: member.isFormer ? 0 : share,
-          monthOnlyShare: member.isFormer ? 0 : monthShare,
+          rent: rentalOff.contains(member.id) ? 0 : rents[member.id] ?? 0,
+          billShare: member.isFormer || rentalOff.contains(member.id)
+              ? 0
+              : share,
+          monthOnlyShare: member.isFormer || extraOff.contains(member.id)
+              ? 0
+              : monthShare,
           paid: paid[member.id] ?? 0,
+          rentalOff: rentalOff.contains(member.id),
+          extraOff: extraOff.contains(member.id),
         ),
+      // Someone who paid and has since left, with no meals or expenses
+      // of their own this month, still gets the money back.
+      for (final entry in paid.entries)
+        if (!ids.contains(entry.key))
+          MemberSettlement(
+            id: entry.key,
+            name: names[entry.key]!,
+            mealBalance: 0,
+            rent: 0,
+            billShare: 0,
+            paid: entry.value,
+          ),
     ];
   }
 

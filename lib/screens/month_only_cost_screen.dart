@@ -7,8 +7,8 @@ import '../services/month_only_cost_service.dart';
 import '../services/monthly_calculator.dart';
 import '../theme/app_theme.dart';
 
-/// Adds or edits an Only for This Month cost: who paid, what for and
-/// how much, all three required. Editing also offers Delete. Admins
+/// Adds or edits an Extra Cost: the contributor, a description and the
+/// amount, all three required. Editing also offers Delete. Admins
 /// only, while the month is open.
 class MonthOnlyCostScreen extends StatefulWidget {
   const MonthOnlyCostScreen({
@@ -149,7 +149,7 @@ class _MonthOnlyCostScreenState extends State<MonthOnlyCostScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Cost' : 'Only for This Month'),
+        title: Text(_isEditing ? 'Edit Extra Cost' : 'Extra Cost'),
         actions: [
           if (_isEditing)
             IconButton(
@@ -187,12 +187,12 @@ class _MonthOnlyCostScreenState extends State<MonthOnlyCostScreen> {
               maxLength: 60,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                labelText: 'What For',
+                labelText: 'Description',
                 hintText: 'Broom',
                 counterText: '',
               ),
               validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Enter what it was for.'
+                  ? 'Enter a description.'
                   : null,
             ),
             const SizedBox(height: 16),

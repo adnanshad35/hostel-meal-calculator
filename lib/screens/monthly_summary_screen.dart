@@ -83,6 +83,15 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
 
   /// The members whose own figures are shown under their balance.
   final Set<String> _openMemberIds = {};
+  final Set<String> _openRentalIds = {};
+  final Set<String> _openExtraIds = {};
+  final Set<String> _openTotalIds = {};
+
+  void _toggle(Set<String> open, String id) {
+    setState(() {
+      if (!open.remove(id)) open.add(id);
+    });
+  }
 
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
@@ -228,7 +237,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
       final finalResult = member.finalBalance < 0
           ? '${_bold('Pay')} ৳${member.finalBalance.abs()}'
           : member.finalBalance > 0
-          ? '${_bold('Collect')} ৳${member.finalBalance}'
+          ? '${_bold('Get')} ৳${member.finalBalance}'
           : _bold('Settled');
 
       buffer.writeln('• ${_bold(member.name)}');
@@ -504,10 +513,18 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                   monthKey,
                   since: fixedCostsSince,
                 );
-          // Bought for this month only; they never carry forward.
-          final monthOnlyCosts = fixedCostsSince == null
-              ? const <MonthOnlyCost>[]
-              : MonthOnlyCost.fromSettings(settings);
+          // Extra Cost: bought for this month only, never carried on.
+          final monthOnlyCosts = _balance.usesExtraCost(monthKey)
+              ? MonthOnlyCost.fromSettings(settings)
+              : const <MonthOnlyCost>[];
+
+          // Members an admin left out of a cost.
+          final rentalOff = fixedCostsSince == null
+              ? const <String>{}
+              : CostExclusions.of(settingsByMonth, monthKey, CostType.rental);
+          final extraOff = _balance.usesExtraCost(monthKey)
+              ? CostExclusions.of(settingsByMonth, monthKey, CostType.extra)
+              : const <String>{};
 
           // A locked month shows the summary saved for it, not one
           // worked out again from records that may no longer be kept.
@@ -607,6 +624,8 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                             members: members,
                             fixedCosts: fixedCosts,
                             monthOnlyCosts: monthOnlyCosts,
+                            rentalOff: rentalOff,
+                            extraOff: extraOff,
                             minimumMeals: minimumMeals,
                             shopDue: shopDue,
                             savedMinimum: savedMinimum,
@@ -704,7 +723,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     );
   }
 
-  /// Adds an Only for This Month cost, or edits [cost].
+  /// Adds an Extra Cost, or edits [cost].
   void _openMonthOnly({
     required List<CalcMember> members,
     MonthOnlyCost? cost,
@@ -751,10 +770,10 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
         .showSnackBar(SnackBar(content: Text(confirmation)));
   }
 
-  /// "will pay ৳X", "will receive ৳X", or "is settled".
+  /// "will pay ৳X", "will get ৳X", or "is settled".
   static String _resultPhrase(int amount) {
     if (amount < 0) return '${_bold('will pay')} ৳${amount.abs()}';
-    if (amount > 0) return '${_bold('will receive')} ৳$amount';
+    if (amount > 0) return '${_bold('will get')} ৳$amount';
     return _bold('is settled');
   }
 
@@ -775,73 +794,99 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     return _copyText(buffer.toString(), 'Meal calculation copied.');
   }
 
-  Future<void> _copyFixedCosts({
+  Future<void> _copyRentalCost({
     required List<MemberSettlement> settlements,
     required List<SharedBill> sharedBills,
     required double billShare,
-    required List<MonthOnlyCost> monthOnlyCosts,
   }) {
     final buffer = StringBuffer();
-    buffer.writeln(_bold('HostelMate – Rental & Extra Cost'));
+    buffer.writeln(_bold('HostelMate – Rental Cost'));
     buffer.writeln(_bold(_monthName(_selectedMonth)));
     buffer.writeln('');
 
     if (sharedBills.isNotEmpty) {
       buffer.writeln(_bold('Shared Bills'));
       for (final bill in sharedBills) {
-        buffer.writeln('• ${bill.name}: ৳${_amountText(bill.amount)}');
+        buffer.writeln('• ${bill.name}: ৳${_shortAmount(bill.amount)}');
       }
-      buffer.writeln('${_bold('Each member')}: ৳${_amountText(billShare)}');
-      buffer.writeln('');
-    }
-
-    if (monthOnlyCosts.isNotEmpty) {
-      buffer.writeln(_bold('Only for This Month'));
-      for (final cost in monthOnlyCosts) {
-        buffer.writeln(
-          '• ${cost.item}: ৳${_amountText(cost.amount)} '
-          '(Paid by ${cost.memberName})',
-        );
-      }
+      buffer.writeln('${_bold('Each member')}: ৳${_shortAmount(billShare)}');
       buffer.writeln('');
     }
 
     buffer.writeln(_bold('Each Member'));
     for (final settlement in settlements) {
-      final fixed = settlement.fixedTotal;
-      if (fixed == 0 && settlement.paid == 0) continue;
+      if (settlement.rentalTotal == 0) continue;
 
       final parts = [
-        if (settlement.rent > 0) 'Rent ৳${_amountText(settlement.rent)}',
+        if (settlement.rent > 0) 'Rent ৳${_shortAmount(settlement.rent)}',
         if (settlement.billShare > 0)
-          'Bills ৳${_amountText(settlement.billShare)}',
-        if (settlement.monthOnly != 0)
-          'This Month ${_signedText(settlement.monthOnly)}',
+          'Bills ৳${_shortAmount(settlement.billShare)}',
       ];
       buffer.writeln(
-        '• ${settlement.name}: ${_bold(_signedText(fixed))} '
-        '(${parts.join(' ')})',
+        '• ${settlement.name}: '
+        '${_bold('Pay ৳${settlement.rentalTotal.round()}')} '
+        '(${parts.join(', ')})',
       );
     }
 
-    return _copyText(buffer.toString(), 'Rental & Extra Cost copied.');
+    return _copyText(buffer.toString(), 'Rental Cost copied.');
   }
 
-  Future<void> _copyMealPlusFixed(List<MemberSettlement> settlements) {
+  Future<void> _copyExtraCost({
+    required List<MemberSettlement> settlements,
+    required List<MonthOnlyCost> costs,
+  }) {
     final buffer = StringBuffer();
-    buffer.writeln(_bold('HostelMate – Meal + Rental & Extra'));
+    buffer.writeln(_bold('HostelMate – Extra Cost'));
+    buffer.writeln(_bold(_monthName(_selectedMonth)));
+    buffer.writeln('');
+
+    for (final cost in costs) {
+      buffer.writeln(
+        '• ${cost.item}: ৳${_shortAmount(cost.amount)} '
+        '(Paid by ${cost.memberName})',
+      );
+    }
+    buffer.writeln('');
+
+    buffer.writeln(_bold('Each Member'));
+    for (final settlement in settlements) {
+      if (settlement.monthOnlyShare == 0 && settlement.paid == 0) continue;
+
+      buffer.writeln(
+        '• ${settlement.name}: '
+        '${_bold(_oweText(-settlement.monthOnly.roundToDouble()))}',
+      );
+    }
+
+    return _copyText(buffer.toString(), 'Extra Cost copied.');
+  }
+
+  Future<void> _copyTotal(
+    List<MemberSettlement> settlements, {
+    required bool showsRental,
+    required bool showsExtra,
+  }) {
+    final buffer = StringBuffer();
+    buffer.writeln(_bold('HostelMate – Total Calculation'));
     buffer.writeln(_bold(_monthName(_selectedMonth)));
     buffer.writeln('');
 
     for (final settlement in settlements) {
+      final parts = [
+        'Meals ${_oweText(settlement.mealBalance)}',
+        if (showsRental)
+          'Rental ${settlement.rentalOff ? _notIncluded : _oweText(-settlement.rentalTotal)}',
+        if (showsExtra)
+          'Extra ${settlement.extraOff && settlement.paid == 0 ? _notIncluded : _oweText(-settlement.monthOnly)}',
+      ];
       buffer.writeln(
         '• ${settlement.name} ${_resultPhrase(settlement.finalTotal)} '
-        '(Meals ${_mealBalanceText(settlement.mealBalance.round())}, '
-        'Rental & Extra ${_signedText(settlement.fixedTotal)})',
+        '(${parts.join(', ')})',
       );
     }
 
-    return _copyText(buffer.toString(), 'Meal + Rental & Extra copied.');
+    return _copyText(buffer.toString(), 'Total Calculation copied.');
   }
 
   Widget _buildContent(
@@ -850,6 +895,8 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     required List<CalcMember> members,
     required FixedCosts? fixedCosts,
     required List<MonthOnlyCost> monthOnlyCosts,
+    required Set<String> rentalOff,
+    required Set<String> extraOff,
     required double minimumMeals,
     required double shopDue,
     required double savedMinimum,
@@ -872,7 +919,6 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
     final rents = fixedCosts?.rents ?? const <String, double>{};
     final sharedBills = fixedCosts?.bills ?? const <SharedBill>[];
     final hasRentOrBills = rents.isNotEmpty || sharedBills.isNotEmpty;
-    final hasFixedCosts = hasRentOrBills || monthOnlyCosts.isNotEmpty;
     // Set when this month is using figures saved in an earlier month.
     final carriedFrom =
         hasRentOrBills && fixedCosts!.monthKey != _monthKey(_selectedMonth)
@@ -883,10 +929,13 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
       rents: rents,
       bills: sharedBills,
       monthOnly: monthOnlyCosts,
+      rentalOff: rentalOff,
+      extraOff: extraOff,
     );
     final billShare = FixedCostsCalculator.billShare(
       members: result.members,
       bills: sharedBills,
+      off: rentalOff,
     );
 
     final selectedKey = _monthKey(_selectedMonth);
@@ -903,10 +952,16 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
         !_balance.initialShare ||
         !_balance.bestManager ||
         !_balance.usesFixedCosts(thisMonthKey) ||
-        !_balance.mealPlusFixed ||
+        !_balance.usesExtraCost(thisMonthKey) ||
         !_balance.monthTrend;
-    final showsFixedCosts =
-        _balance.usesFixedCosts(selectedKey) && (hasFixedCosts || canChange);
+    // Members see a card once it holds something; admins can add to it.
+    final showsRental =
+        _balance.usesFixedCosts(selectedKey) && (hasRentOrBills || canChange);
+    final showsExtra =
+        _balance.usesExtraCost(selectedKey) &&
+        (monthOnlyCosts.isNotEmpty || canChange);
+    final hasRental = showsRental && hasRentOrBills;
+    final hasExtra = showsExtra && monthOnlyCosts.isNotEmpty;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -1035,26 +1090,21 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
             ),
           ),
         ],
-        if (showsFixedCosts) ...[
+        if (showsRental) ...[
           const SizedBox(height: 14),
-          _FixedCostsCard(
+          _RentalCostCard(
             settlements: settlements,
             sharedBills: sharedBills,
             billShare: billShare,
-            monthOnlyCosts: monthOnlyCosts,
-            monthName: _monthName(_selectedMonth),
-            sharers: result.members.where((member) => !member.isFormer).length,
             carriedFrom: carriedFrom,
-            onCopy: hasFixedCosts
-                ? () => _copyFixedCosts(
+            openIds: _openRentalIds,
+            onToggle: (id) => _toggle(_openRentalIds, id),
+            onCopy: hasRental
+                ? () => _copyRentalCost(
                     settlements: settlements,
                     sharedBills: sharedBills,
                     billShare: billShare,
-                    monthOnlyCosts: monthOnlyCosts,
                   )
-                : null,
-            onOpenMonthOnly: canChange
-                ? (cost) => _openMonthOnly(members: members, cost: cost)
                 : null,
             onEdit: canChange
                 ? () => _openFixedCosts(
@@ -1066,13 +1116,48 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                   )
                 : null,
           ),
-          if (hasFixedCosts && _balance.mealPlusFixed) ...[
-            const SizedBox(height: 14),
-            _MealPlusFixedCard(
-              settlements: settlements,
-              onCopy: () => _copyMealPlusFixed(settlements),
+        ],
+        if (showsExtra) ...[
+          const SizedBox(height: 14),
+          _ExtraCostCard(
+            settlements: settlements,
+            costs: monthOnlyCosts,
+            sharers: FixedCostsCalculator.sharers(result.members, extraOff),
+            openIds: _openExtraIds,
+            onToggle: (id) => _toggle(_openExtraIds, id),
+            onCopy: hasExtra
+                ? () => _copyExtraCost(
+                    settlements: settlements,
+                    costs: monthOnlyCosts,
+                  )
+                : null,
+            onOpen: canChange
+                ? (cost) => _openMonthOnly(members: members, cost: cost)
+                : null,
+          ),
+        ],
+        if (hasRental || hasExtra) ...[
+          const SizedBox(height: 14),
+          _TotalCard(
+            settlements: settlements,
+            showsRental: hasRental,
+            showsExtra: hasExtra,
+            openIds: _openTotalIds,
+            onToggle: (id) => _toggle(_openTotalIds, id),
+            onCopy: () => _copyTotal(
+              settlements,
+              showsRental: hasRental,
+              showsExtra: hasExtra,
             ),
-          ],
+            onSharePicture: () => showTotalShare(
+              context,
+              hostelName: widget.groupName,
+              monthName: _monthName(_selectedMonth),
+              settlements: settlements,
+              showsRental: hasRental,
+              showsExtra: hasExtra,
+            ),
+          ),
         ],
         if (trend != null && _balance.monthTrend) ...[
           const SizedBox(height: 14),
@@ -1166,24 +1251,45 @@ String _amountText(double value) {
   return value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(2);
 }
 
-/// "৳120", or "−৳80" when it is money back, as when a member paid a
-/// bill that was more than their share.
-String _signedText(double value) {
-  final amount = '৳${_amountText(value.abs())}';
-  return value < 0 ? '−$amount' : amount;
+/// Shown for a member an admin left out of a cost.
+const String _notIncluded = 'Not Included';
+
+/// At most one decimal, as "400" or "1066.7", for the cost cards.
+String _shortAmount(double value) {
+  final text = value.toStringAsFixed(1);
+  return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+}
+
+/// "Pay ৳50", "Get ৳100" or "Settled", to one decimal, for copied
+/// text. Positive [amount] is to be received.
+String _oweText(double amount) {
+  final text = _shortAmount(amount.abs());
+  if (text == '0') return 'Settled';
+  return amount > 0 ? 'Get ৳$text' : 'Pay ৳$text';
+}
+
+/// A figure shown when a row is open. Three share the width, so it is
+/// a sign, not a word: "+৳160.7" in green to be received, "−৳50" in
+/// red to be paid.
+(String, String, Color?) _signedFigure(String label, double amount) {
+  final text = _shortAmount(amount.abs());
+  if (text == '0') return (label, '৳0', null);
+  return amount > 0
+      ? (label, '+৳$text', AppTheme.success)
+      : (label, '−৳$text', AppTheme.danger);
 }
 
 /// One member's line in an [_AmountListCard].
 class _AmountRow {
   const _AmountRow(this.name, this.text, this.color);
 
-  /// A balance: negative is owed, positive is to be collected.
+  /// A balance: negative is to be paid, positive is to be received.
   factory _AmountRow.balance(String name, int amount) {
     if (amount < 0) {
       return _AmountRow(name, 'Pay ৳${amount.abs()}', AppTheme.danger);
     }
     if (amount > 0) {
-      return _AmountRow(name, 'Collect ৳$amount', AppTheme.success);
+      return _AmountRow(name, 'Get ৳$amount', AppTheme.success);
     }
     return _AmountRow(name, 'Settled', AppTheme.textSecondary);
   }
@@ -1513,61 +1619,44 @@ class _MemberBalancesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 6, 4),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Members',
-                    style: TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                PopupMenuButton<VoidCallback>(
-                  tooltip: 'Copy or Share',
-                  icon: const Icon(
-                    Icons.ios_share_outlined,
-                    size: 20,
-                    color: AppTheme.primary,
-                  ),
-                  onSelected: (action) => action(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: onCopyBalances,
-                      child: const Text('Copy Balances'),
-                    ),
-                    PopupMenuItem(
-                      value: onCopyTable,
-                      child: const Text('Copy Full Table'),
-                    ),
-                    PopupMenuItem(
-                      value: onSharePicture,
-                      child: const Text('Share as Picture'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    return _SectionCard(
+      icon: Icons.restaurant_outlined,
+      title: 'Meal Cost',
+      actions: [
+        PopupMenuButton<VoidCallback>(
+          tooltip: 'Copy or Share',
+          icon: const Icon(
+            Icons.ios_share_outlined,
+            size: 20,
+            color: AppTheme.primary,
           ),
-          const Divider(height: 1),
-          for (final member in members)
-            _MemberBalanceRow(
-              member: member,
-              isOpen: openMemberIds.contains(member.id),
-              onTap: () => onToggle(member.id),
+          onSelected: (action) => action(),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: onCopyBalances,
+              child: const Text('Copy Balances'),
             ),
-          const SizedBox(height: 6),
+            PopupMenuItem(
+              value: onCopyTable,
+              child: const Text('Copy Full Table'),
+            ),
+            PopupMenuItem(
+              value: onSharePicture,
+              child: const Text('Share as Picture'),
+            ),
+          ],
+        ),
+      ],
+      children: [
+        for (final (index, member) in members.indexed) ...[
+          if (index > 0) const _RowLine(),
+          _MemberBalanceRow(
+            member: member,
+            isOpen: openMemberIds.contains(member.id),
+            onTap: () => onToggle(member.id),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -1672,11 +1761,19 @@ class _MemberBalanceRow extends StatelessWidget {
 }
 
 class _MemberFigure extends StatelessWidget {
-  const _MemberFigure({required this.label, required this.value, this.note});
+  const _MemberFigure({
+    required this.label,
+    required this.value,
+    this.note,
+    this.color,
+  });
 
   final String label;
   final String value;
   final String? note;
+
+  /// For the value; the usual text colour when null.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -1697,8 +1794,8 @@ class _MemberFigure extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             value,
-            style: const TextStyle(
-              color: AppTheme.textPrimary,
+            style: TextStyle(
+              color: color ?? AppTheme.textPrimary,
               fontSize: 15,
               fontWeight: FontWeight.w800,
             ),
@@ -1718,283 +1815,310 @@ class _MemberFigure extends StatelessWidget {
   }
 }
 
-/// "Get ৳310", "Pay ৳120" or "Settled".
-String _mealBalanceText(int amount) => amount > 0
-    ? 'Get ৳$amount'
-    : amount < 0
-    ? 'Pay ৳${-amount}'
-    : 'Settled';
-
 // ─────────────────────────────────────────────────────────────
-// Fixed Costs and Meal + Fixed Cost: tables with a tinted header
+// Rental Cost, Extra Cost and Total Calculation, laid out like Meal
+// Cost:
+// a name and what to pay on each row, which opens to its figures
 // ─────────────────────────────────────────────────────────────
 
-/// One member's line in a [_TableCard].
-class _TableLine {
-  const _TableLine(this.name, this.cells, {this.lastColor, this.onTap});
-
-  final String name;
-  final List<String> cells;
-
-  /// For the last cell, such as red for Pay.
-  final Color? lastColor;
-
-  /// Shows how the line's figures were worked out; null when it cannot
-  /// be tapped.
-  final VoidCallback? onTap;
-}
-
-/// A card with a tinted header in [color], column labels, and one line
-/// per member. Used where a member's figures are read side by side.
-class _TableCard extends StatelessWidget {
-  const _TableCard({
+/// The frame of the Balance page's cards: a border, and a tinted
+/// header with an icon. [isStrong] is for the final figures: a dark
+/// header with brass.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
     required this.icon,
     required this.title,
-    required this.color,
-    required this.columns,
-    required this.lines,
+    required this.children,
     this.note,
     this.actions = const [],
-    this.top,
-    this.lastFlex = 3,
+    this.isStrong = false,
   });
 
   final IconData icon;
   final String title;
-  final Color color;
 
   /// Short, such as "From October 2026".
   final String? note;
   final List<Widget> actions;
-  final List<String> columns;
-  final List<_TableLine> lines;
-
-  /// Shown between the header and the lines.
-  final Widget? top;
-  final int lastFlex;
+  final List<Widget> children;
+  final bool isStrong;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: isStrong
+              ? AppTheme.primaryDark
+              : AppTheme.primary.withValues(alpha: 0.3),
+          width: 1.4,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: color.withValues(alpha: 0.12),
+            decoration: BoxDecoration(
+              gradient: isStrong ? AppTheme.heroGradient : null,
+              color: isStrong ? null : AppTheme.primary.withValues(alpha: 0.09),
+            ),
             padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: isStrong
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : AppTheme.primary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: isStrong ? AppTheme.accent : Colors.white,
+                    ),
                   ),
-                  child: Icon(icon, size: 18, color: Colors.white),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (note != null)
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          note!,
-                          style: const TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
+                          title,
+                          style: TextStyle(
+                            color: isStrong
+                                ? Colors.white
+                                : AppTheme.primaryDark,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                ...actions,
-              ],
-            ),
-          ),
-          ?top,
-          if (lines.isNotEmpty) ...[
-            _tableRow(
-              name: 'Member',
-              cells: columns,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const Divider(height: 1),
-            for (final (index, line) in lines.indexed)
-              Material(
-                color: index.isOdd ? AppTheme.surfaceSoft : Colors.transparent,
-                child: InkWell(
-                  onTap: line.onTap,
-                  child: _tableRow(
-                    name: line.name,
-                    cells: line.cells,
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    lastStyle: TextStyle(
-                      color: line.lastColor ?? AppTheme.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                        if (note != null)
+                          Text(
+                            note!,
+                            style: TextStyle(
+                              color: isStrong
+                                  ? Colors.white70
+                                  : AppTheme.textSecondary,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                ),
+                  ...actions,
+                ],
               ),
-            const SizedBox(height: 6),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _tableRow({
-    required String name,
-    required List<String> cells,
-    required TextStyle style,
-    TextStyle? lastStyle,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 4,
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style,
             ),
           ),
-          for (final (index, cell) in cells.indexed)
-            Expanded(
-              flex: index == cells.length - 1 ? lastFlex : 3,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  cell,
-                  textAlign: TextAlign.right,
-                  style: index == cells.length - 1 ? lastStyle ?? style : style,
-                ),
-              ),
-            ),
+          ...children,
+          const SizedBox(height: 6),
         ],
       ),
     );
   }
 }
 
-/// Rent and the share of the bills, set by admins. Meals are not in
-/// it; Meal + Fixed Cost adds them.
-class _FixedCostsCard extends StatelessWidget {
-  const _FixedCostsCard({
+/// The thin line between two members.
+class _RowLine extends StatelessWidget {
+  const _RowLine();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Divider(height: 1, indent: 18, endIndent: 18);
+}
+
+/// One member's row in a [_CostCard].
+class _CostRow {
+  const _CostRow({
+    required this.id,
+    required this.name,
+    required this.amount,
+    required this.figures,
+    this.isLeftOut = false,
+  });
+
+  /// An admin left them out: the row says so instead of an amount.
+  final bool isLeftOut;
+
+  final String id;
+  final String name;
+
+  /// In whole taka: negative is owed, positive is to be received.
+  final int amount;
+
+  /// Label, value and its colour, shown when the row is open.
+  final List<(String, String, Color?)> figures;
+}
+
+class _CostCard extends StatelessWidget {
+  const _CostCard({
+    required this.icon,
+    required this.title,
+    required this.rows,
+    required this.openIds,
+    required this.onToggle,
+    this.note,
+    this.actions = const [],
+    this.top = const [],
+    this.isStrong = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? note;
+  final List<Widget> actions;
+
+  /// What was spent, above the members.
+  final List<Widget> top;
+  final List<_CostRow> rows;
+  final Set<String> openIds;
+  final ValueChanged<String> onToggle;
+  final bool isStrong;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SectionCard(
+      icon: icon,
+      title: title,
+      note: note,
+      actions: actions,
+      isStrong: isStrong,
+      children: [
+        // What was spent sits in a brass-lined box.
+        if (top.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppTheme.accent.withValues(alpha: 0.7)),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: top,
+            ),
+          ),
+        for (final (index, row) in rows.indexed) ...[
+          if (index > 0) const _RowLine(),
+          _row(row),
+        ],
+      ],
+    );
+  }
+
+  Widget _row(_CostRow row) {
+    final balance = row.isLeftOut
+        ? _AmountRow(row.name, _notIncluded, AppTheme.textSecondary)
+        : _AmountRow.balance(row.name, row.amount);
+    final isOpen = openIds.contains(row.id);
+
+    return InkWell(
+      onTap: () => onToggle(row.id),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 11, 10, 11),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    row.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  balance.text,
+                  style: TextStyle(
+                    color: balance.color,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  isOpen ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: AppTheme.textSecondary,
+                ),
+              ],
+            ),
+            if (isOpen)
+              Container(
+                margin: const EdgeInsets.only(top: 10, right: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (label, value, color) in row.figures)
+                      Expanded(
+                        child: _MemberFigure(
+                          label: label,
+                          value: value,
+                          color: color,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small button in a [_CostCard]'s header.
+Widget _cardAction(IconData icon, String tooltip, VoidCallback onPressed) {
+  return IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    icon: Icon(icon, size: 20, color: AppTheme.primary),
+  );
+}
+
+/// Rent and each member's share of the bills, set by admins.
+class _RentalCostCard extends StatelessWidget {
+  const _RentalCostCard({
     required this.settlements,
     required this.sharedBills,
     required this.billShare,
-    required this.monthOnlyCosts,
-    required this.monthName,
-    required this.sharers,
     required this.carriedFrom,
+    required this.openIds,
+    required this.onToggle,
     required this.onCopy,
     required this.onEdit,
-    required this.onOpenMonthOnly,
   });
 
   final List<MemberSettlement> settlements;
   final List<SharedBill> sharedBills;
   final double billShare;
 
-  /// Bought for this month only, each with who paid.
-  final List<MonthOnlyCost> monthOnlyCosts;
-
-  final String monthName;
-
-  /// How many members share the bills: everyone but former members.
-  final int sharers;
-
-  /// "(৳150 ÷ 3)".
-  String _split(double total) => '(৳${_amountText(total)} ÷ $sharers)';
-
-  /// How [settlement]'s figures were worked out, line by line.
-  void _showBreakdown(BuildContext context, MemberSettlement settlement) {
-    final shares = settlement.billShare > 0 || settlement.monthOnlyShare > 0;
-    final lines = <(String, String)>[
-      if (settlement.rent > 0) ('Rent', '৳${_amountText(settlement.rent)}'),
-      if (shares)
-        for (final bill in sharedBills)
-          (
-            '${bill.name.isEmpty ? 'Bill' : bill.name}  ${_split(bill.amount)}',
-            '৳${_amountText(bill.amount / sharers)}',
-          ),
-      if (shares)
-        for (final cost in monthOnlyCosts)
-          (
-            '${cost.item}  ${_split(cost.amount)}',
-            '৳${_amountText(cost.amount / sharers)}',
-          ),
-      for (final cost in monthOnlyCosts)
-        if (cost.memberId == settlement.id)
-          ('Paid for ${cost.item}', '−৳${_amountText(cost.amount)}'),
-    ];
-
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${settlement.name} · $monthName',
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (lines.isEmpty)
-                const Text(
-                  'Nothing to pay',
-                  style: TextStyle(color: AppTheme.textSecondary),
-                ),
-              for (final (label, value) in lines)
-                _BillLine(label: label, value: value),
-              const Divider(height: 20),
-              _BillLine(
-                label: settlement.fixedTotal < 0 ? 'Gets Back' : 'Total',
-                value: '৳${_amountText(settlement.fixedTotal.abs())}',
-                isStrong: true,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   /// The month the figures were saved in, when not this one.
   final String? carriedFrom;
+  final Set<String> openIds;
+  final ValueChanged<String> onToggle;
 
   /// Null while nothing is set.
   final VoidCallback? onCopy;
@@ -2002,209 +2126,231 @@ class _FixedCostsCard extends StatelessWidget {
   /// Null unless an admin can change them.
   final VoidCallback? onEdit;
 
-  /// Opens a cost to edit, or a new one with null. Null unless an
-  /// admin can change them.
-  final void Function(MonthOnlyCost? cost)? onOpenMonthOnly;
-
-  Widget _box(List<Widget> children) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppTheme.accent.withValues(alpha: 0.6)),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _monthOnlyBox() {
-    final open = onOpenMonthOnly;
-    final share = settlements.isEmpty
-        ? 0.0
-        : settlements
-              .map((settlement) => settlement.monthOnlyShare)
-              .fold<double>(0, (a, b) => a > b ? a : b);
-
-    return _box([
-      Row(
-        children: [
-          const Expanded(
-            child: Text(
-              'Only for This Month',
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          if (open != null)
-            TextButton.icon(
-              onPressed: () => open(null),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add'),
-            ),
-        ],
-      ),
-      for (final cost in monthOnlyCosts)
-        InkWell(
-          onTap: open == null ? null : () => open(cost),
-          child: Row(
-            children: [
-              Expanded(
-                child: _BillLine(
-                  label: '${cost.item} · ${cost.memberName}',
-                  value: '৳${_amountText(cost.amount)}',
-                ),
-              ),
-              if (open != null)
-                const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: Icon(
-                    Icons.edit_outlined,
-                    size: 16,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      if (monthOnlyCosts.isNotEmpty) ...[
-        const Divider(height: 12),
-        _BillLine(
-          label:
-              'Each Member  '
-              '${_split(FixedCostsCalculator.totalMonthOnly(monthOnlyCosts))}',
-          value: '৳${_amountText(share)}',
-          isStrong: true,
-        ),
-      ],
-    ]);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final hasRentOrBills =
-        sharedBills.isNotEmpty ||
-        settlements.any((settlement) => settlement.rent > 0);
-    final hasMonthOnly = monthOnlyCosts.isNotEmpty;
-    final isEmpty = !hasRentOrBills && !hasMonthOnly;
+    final isEmpty =
+        sharedBills.isEmpty &&
+        !settlements.any((settlement) => settlement.rent > 0);
 
-    return _TableCard(
+    return _CostCard(
       icon: Icons.home_work_outlined,
-      title: 'Rental & Extra Cost',
-      color: AppTheme.accentDeep,
-      note: !hasRentOrBills || carriedFrom == null ? null : 'From $carriedFrom',
+      title: 'Rental Cost',
+      note: isEmpty || carriedFrom == null ? null : 'From $carriedFrom',
       actions: [
-        if (onCopy != null)
-          IconButton(
-            tooltip: 'Copy',
-            onPressed: onCopy,
-            icon: const Icon(
-              Icons.copy_outlined,
-              size: 20,
-              color: AppTheme.accentDeep,
-            ),
-          ),
-        if (onEdit != null && hasRentOrBills)
-          IconButton(
-            tooltip: 'Edit',
-            onPressed: onEdit,
-            icon: const Icon(
-              Icons.edit_outlined,
-              size: 20,
-              color: AppTheme.accentDeep,
-            ),
-          ),
+        if (onCopy != null) _cardAction(Icons.copy_outlined, 'Copy', onCopy!),
+        if (onEdit != null && !isEmpty)
+          _cardAction(Icons.edit_outlined, 'Edit', onEdit!),
       ],
-      top: Column(
-        children: [
-          if (!hasRentOrBills && onEdit != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: FilledButton.icon(
-                onPressed: onEdit,
-                icon: const Icon(Icons.add),
-                label: const Text('Add Rent & Bills'),
-              ),
+      top: [
+        if (isEmpty && onEdit != null)
+          Center(
+            child: FilledButton.icon(
+              onPressed: onEdit,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Rent & Bills'),
             ),
-          if (sharedBills.isNotEmpty)
-            _box([
-              for (final bill in sharedBills)
-                _BillLine(
-                  label: bill.name.isEmpty ? 'Bill' : bill.name,
-                  value: '৳${_amountText(bill.amount)}',
-                ),
-              const Divider(height: 12),
-              _BillLine(
-                label: 'Each Member',
-                value: '৳${_amountText(billShare)}',
-                isStrong: true,
-              ),
-            ]),
-          if (hasMonthOnly || onOpenMonthOnly != null) _monthOnlyBox(),
+          ),
+        if (sharedBills.isNotEmpty) ...[
+          for (final bill in sharedBills)
+            _BillLine(
+              label: bill.name.isEmpty ? 'Bill' : bill.name,
+              value: '৳${_shortAmount(bill.amount)}',
+            ),
+          _BillLine(
+            label: 'Each Member',
+            value: '৳${_shortAmount(billShare)}',
+            isStrong: true,
+          ),
         ],
-      ),
-      // This Month shows only when there is something bought for it.
-      columns: hasMonthOnly
-          ? const ['Rent', 'Bills', 'This Month', 'Total']
-          : const ['Rent', 'Bills', 'Total'],
-      lines: isEmpty
-          ? const []
-          : [
-              for (final settlement in settlements)
-                _TableLine(settlement.name, [
-                  '৳${_amountText(settlement.rent)}',
-                  '৳${_amountText(settlement.billShare)}',
-                  if (hasMonthOnly) _signedText(settlement.monthOnly),
-                  _signedText(settlement.fixedTotal),
-                ], onTap: () => _showBreakdown(context, settlement)),
-            ],
+      ],
+      rows: [
+        if (!isEmpty)
+          for (final settlement in settlements)
+            _CostRow(
+              id: settlement.id,
+              name: settlement.name,
+              amount: -settlement.rentalTotal.round(),
+              isLeftOut: settlement.rentalOff,
+              figures: [
+                ('Rent', '৳${_shortAmount(settlement.rent)}', null),
+                ('Bills', '৳${_shortAmount(settlement.billShare)}', null),
+              ],
+            ),
+      ],
+      openIds: openIds,
+      onToggle: onToggle,
     );
   }
 }
 
-/// Each member's meal balance and fixed cost together.
-class _MealPlusFixedCard extends StatelessWidget {
-  const _MealPlusFixedCard({required this.settlements, required this.onCopy});
+/// One-off purchases of the month, shared equally, each paid back to
+/// its contributor.
+class _ExtraCostCard extends StatelessWidget {
+  const _ExtraCostCard({
+    required this.settlements,
+    required this.costs,
+    required this.sharers,
+    required this.openIds,
+    required this.onToggle,
+    required this.onCopy,
+    required this.onOpen,
+  });
 
   final List<MemberSettlement> settlements;
-  final VoidCallback onCopy;
+  final List<MonthOnlyCost> costs;
+
+  /// How many members share the costs: everyone but former members.
+  final int sharers;
+  final Set<String> openIds;
+  final ValueChanged<String> onToggle;
+
+  /// Null while there are none.
+  final VoidCallback? onCopy;
+
+  /// Opens a cost to edit, or a new one with null. Null unless an
+  /// admin can change them.
+  final void Function(MonthOnlyCost? cost)? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    return _TableCard(
-      icon: Icons.add_card_outlined,
-      title: 'Meal + Rental & Extra',
-      color: AppTheme.primary,
+    final open = onOpen;
+    final total = FixedCostsCalculator.totalMonthOnly(costs);
+
+    return _CostCard(
+      icon: Icons.shopping_basket_outlined,
+      title: 'Extra Cost',
       actions: [
-        IconButton(
-          tooltip: 'Copy',
-          onPressed: onCopy,
-          icon: const Icon(
-            Icons.copy_outlined,
-            size: 20,
-            color: AppTheme.primary,
+        if (onCopy != null) _cardAction(Icons.copy_outlined, 'Copy', onCopy!),
+        if (open != null && costs.isNotEmpty)
+          _cardAction(Icons.add, 'Add', () => open(null)),
+      ],
+      top: [
+        if (costs.isEmpty && open != null)
+          Center(
+            child: FilledButton.icon(
+              onPressed: () => open(null),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Extra Cost'),
+            ),
           ),
+        for (final cost in costs)
+          InkWell(
+            onTap: open == null ? null : () => open(cost),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _BillLine(
+                      label: '${cost.item} · ${cost.memberName}',
+                      value: '৳${_shortAmount(cost.amount)}',
+                    ),
+                  ),
+                  if (open != null)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 6),
+                      child: Icon(
+                        Icons.edit_outlined,
+                        size: 16,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (costs.isNotEmpty && sharers > 0)
+          _BillLine(
+            label: 'Each Member  (৳${_shortAmount(total)} ÷ $sharers)',
+            value: '৳${_shortAmount(total / sharers)}',
+            isStrong: true,
+          ),
+      ],
+      rows: [
+        if (costs.isNotEmpty)
+          for (final settlement in settlements)
+            _CostRow(
+              id: settlement.id,
+              name: settlement.name,
+              amount: -settlement.monthOnly.round(),
+              isLeftOut: settlement.extraOff && settlement.paid == 0,
+              figures: [
+                ('Share', '৳${_shortAmount(settlement.monthOnlyShare)}', null),
+                ('Paid', '৳${_shortAmount(settlement.paid)}', null),
+              ],
+            ),
+      ],
+      openIds: openIds,
+      onToggle: onToggle,
+    );
+  }
+}
+
+/// Each member's meal balance with Rental Cost and Extra Cost.
+class _TotalCard extends StatelessWidget {
+  const _TotalCard({
+    required this.settlements,
+    required this.showsRental,
+    required this.showsExtra,
+    required this.openIds,
+    required this.onToggle,
+    required this.onCopy,
+    required this.onSharePicture,
+  });
+
+  final List<MemberSettlement> settlements;
+  final bool showsRental;
+  final bool showsExtra;
+  final Set<String> openIds;
+  final ValueChanged<String> onToggle;
+  final VoidCallback onCopy;
+  final VoidCallback onSharePicture;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CostCard(
+      icon: Icons.calculate_outlined,
+      title: 'Total Calculation',
+      isStrong: true,
+      actions: [
+        PopupMenuButton<VoidCallback>(
+          tooltip: 'Copy or Share',
+          icon: const Icon(
+            Icons.ios_share_outlined,
+            size: 20,
+            color: AppTheme.accent,
+          ),
+          onSelected: (action) => action(),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: onCopy, child: const Text('Copy')),
+            PopupMenuItem(
+              value: onSharePicture,
+              child: const Text('Share as Picture'),
+            ),
+          ],
         ),
       ],
-      columns: const ['Meals', 'Rental', 'Total'],
-      lastFlex: 4,
-      lines: [
+      rows: [
         for (final settlement in settlements)
-          _TableLine(
-            settlement.name,
-            [
-              _mealBalanceText(settlement.mealBalance.round()),
-              _signedText(settlement.fixedTotal),
-              _AmountRow.balance(settlement.name, settlement.finalTotal).text,
+          _CostRow(
+            id: settlement.id,
+            name: settlement.name,
+            amount: settlement.finalTotal,
+            figures: [
+              _signedFigure('Meals', settlement.mealBalance),
+              if (showsRental)
+                settlement.rentalOff
+                    ? ('Rental', '—', null)
+                    : _signedFigure('Rental', -settlement.rentalTotal),
+              if (showsExtra)
+                settlement.extraOff && settlement.paid == 0
+                    ? ('Extra', '—', null)
+                    : _signedFigure('Extra', -settlement.monthOnly),
             ],
-            lastColor: _AmountRow.balance(
-              settlement.name,
-              settlement.finalTotal,
-            ).color,
           ),
       ],
+      openIds: openIds,
+      onToggle: onToggle,
     );
   }
 }
