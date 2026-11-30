@@ -678,6 +678,10 @@
 
     .path span { color: var(--brass); }
 
+    .guide-actions { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; }
+    .guide-actions .btn { width: 100%; }
+    .guide-actions .path { font-size: 14px; padding: 11px 16px; justify-content: center; white-space: normal; flex-wrap: wrap; gap: 6px 10px; }
+
     /* FAQ */
     .faq-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 56px; align-items: start; }
     .faq-grid .head { position: sticky; top: calc(var(--nav-h) + 32px); margin-bottom: 0; }
@@ -1044,7 +1048,7 @@
                 <div>
                   <h3>Start a Hostel</h3>
                   <span class="sub">You Become the Admin</span>
-                  <div class="tapline"><small>Create</small><span class="tap">Create Hostel</span><i>→</i><span class="tap">Create Group</span></div>
+                  <div class="tapline"><small>Create</small><span class="tap">Create a Hostel</span><i>→</i><span class="tap">Create Hostel</span></div>
                   <div class="tapline"><small>After 7 Days</small><span class="tap">Hostel Details</span><i>→</i><span class="tap">Activation</span><i>→</i><span class="tap">Apply Voucher</span></div>
                   <div class="tapline"><small>Invite</small><span class="tap">Hostel Details</span><i>→</i><span class="tap">Hostel Code</span></div>
                 </div>
@@ -1061,7 +1065,7 @@
                   <h3>Join a Hostel</h3>
                   <span class="sub">You Join as a Member</span>
                   <p>Ask your admin for the invitation code, then enter it.</p>
-                  <div class="tapline"><span class="tap">Join Hostel</span><i>→</i><span class="tap">Join Group</span></div>
+                  <div class="tapline"><span class="tap">Join a Hostel</span><i>→</i><span class="tap">Join Hostel</span></div>
                 </div>
               </div>
               <div class="rm-line grow"></div>
@@ -1111,10 +1115,20 @@
         <div class="guide-card reveal">
           <div>
             <span class="kicker">Need More Detail?</span>
-            <h2>The Full Guide Is in the App</h2>
-            <p>Every part of HostelMate on one page, from setting up a hostel to reading the Balance tab, with a menu that jumps to each section.</p>
+            <h2>Read the Full Guide</h2>
+            <p>Every part of HostelMate step by step, with real screenshots: joining a hostel, adding meals and expenses, and reading the monthly balance. In English and Bangla.</p>
           </div>
-          <div class="path">Profile <span>→</span> HostelMate Guide</div>
+          <div class="guide-actions">
+            <a class="btn btn-primary" href="guide/HostelMate-Guide.pdf" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
+              Guide in English
+            </a>
+            <a class="btn btn-ghost" href="guide/HostelMate-Guide-Bangla.pdf" target="_blank" rel="noopener" lang="bn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
+              বাংলা গাইড
+            </a>
+            <div class="path">In the App <span>→</span> Profile <span>→</span> HostelMate Guide</div>
+          </div>
         </div>
       </div>
     </section>

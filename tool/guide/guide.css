@@ -1,0 +1,139 @@
+/* Layout of the HostelMate guide PDF. Colours match lib/theme/app_theme.dart. */
+
+@font-face { font-family: "Manrope"; font-weight: 400; src: url("{{FONTS}}/Manrope-400.ttf"); }
+@font-face { font-family: "Manrope"; font-weight: 500; src: url("{{FONTS}}/Manrope-500.ttf"); }
+@font-face { font-family: "Manrope"; font-weight: 600; src: url("{{FONTS}}/Manrope-600.ttf"); }
+@font-face { font-family: "Manrope"; font-weight: 700; src: url("{{FONTS}}/Manrope-700.ttf"); }
+@font-face { font-family: "Manrope"; font-weight: 800; src: url("{{FONTS}}/Manrope-800.ttf"); }
+
+:root {
+  --green: #176B4D;
+  --green-dark: #0E4D37;
+  --ink: #0A241C;
+  --text: #111C17;
+  --text-soft: #55615A;
+  --brass: #CDAA63;
+  --brass-deep: #9C7832;
+  --brass-soft: #F6EEDC;
+  --mint: #EEF3EF;
+  --mint-strong: #D7EADF;
+  --line: #E3E8E4;
+  --red: #D64545;
+  --canvas: #F5F7F4;
+}
+
+@page {
+  size: A4;
+  margin: 15mm 15mm 17mm;
+  @bottom-left { content: "HostelMate"; font: 600 8pt "Manrope", sans-serif; color: #8A948E; }
+  @bottom-right { content: counter(page); font: 700 8pt "Manrope", sans-serif; color: #176B4D; }
+}
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font-family: "Manrope", "Hind Siliguri", "Nirmala UI", sans-serif; color: var(--text); font-size: 9.6pt; line-height: 1.5; }
+body.lang-bn { font-family: "Hind Siliguri", "Manrope", "Nirmala UI", sans-serif; font-size: 10.4pt; line-height: 1.55; }
+h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
+.lang-bn h1, .lang-bn h2, .lang-bn h3, .lang-bn h4 { letter-spacing: 0; }
+
+.b, .g, .r { font-weight: 700; }
+.b { color: var(--green); }
+.g { color: var(--brass-deep); }
+.r { color: var(--red); }
+.lang-bn .b, .lang-bn .g, .lang-bn .r { font-family: "Manrope", "Hind Siliguri", sans-serif; font-size: 0.93em; }
+
+/* Cover */
+.cover {
+  page: cover;
+  height: 297mm;
+  padding: 22mm 20mm 16mm;
+  background: radial-gradient(circle at 85% 10%, #1D6B4F 0, transparent 45%), linear-gradient(150deg, #0A241C 0%, #0F3A2C 55%, #12503B 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  break-after: page;
+}
+.cover-top { display: flex; align-items: center; gap: 12px; }
+.logo { width: 46px; height: 46px; border-radius: 12px; }
+.brand { font: 800 17pt "Manrope", sans-serif; }
+.cover h1 { margin-top: 22mm; font-size: 33pt; line-height: 1.12; font-weight: 800; max-width: 150mm; }
+.lang-bn .cover h1 { font-size: 30pt; line-height: 1.3; font-weight: 700; }
+.cover-sub { margin: 6mm 0 0; font-size: 13pt; color: #CFE0D7; max-width: 140mm; }
+.cover-phones { flex: 1; display: flex; justify-content: center; align-items: flex-end; gap: 7mm; padding-bottom: 12mm; }
+.cover-phones .phone { width: 47mm; border: 2.5mm solid #061A13; border-radius: 7mm; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+.cover-phones .phone:nth-child(2) { width: 54mm; margin-bottom: 9mm; }
+.cover-foot { display: flex; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, .18); padding-top: 5mm; font: 600 10pt "Manrope", "Hind Siliguri", sans-serif; color: var(--brass); }
+
+/* Pages */
+.page { break-before: page; }
+.front { break-before: auto; }
+.front-h { font-size: 19pt; font-weight: 800; color: var(--ink); margin-bottom: 4mm; }
+.front-h + .lead { margin-top: -2mm; }
+.lead { color: var(--text-soft); margin: 0 0 4mm; }
+.toc { list-style: none; margin: 0 0 5mm; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm 8mm; }
+.toc li { display: flex; align-items: center; gap: 3mm; font-weight: 700; font-size: 10.5pt; padding: 2.4mm 3mm; background: var(--mint); border-radius: 3mm; }
+.toc .n { width: 7mm; height: 7mm; border-radius: 50%; background: var(--green); color: #fff; font: 800 9pt "Manrope", sans-serif; display: grid; place-items: center; flex: none; }
+.toc + .front-h { margin-top: 9mm; }
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; margin-bottom: 8mm; }
+.path { border: 1px solid var(--line); border-top: 1.2mm solid var(--green); border-radius: 3mm; padding: 4mm; }
+.path h4 { font-size: 11pt; font-weight: 800; color: var(--ink); margin-bottom: 1.5mm; }
+.path p { margin: 0; color: #2A352F; }
+.legend { font-size: 8.8pt; color: var(--text-soft); background: var(--canvas); border-left: 1mm solid var(--brass); padding: 2.5mm 4mm; margin: 0 0 8mm; border-radius: 0 2mm 2mm 0; }
+
+.fixes { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 9pt; }
+.lang-bn .fixes { font-size: 9.8pt; }
+.fixes th { text-align: left; background: var(--green); color: #fff; padding: 2.2mm 3mm; font-weight: 700; }
+.fixes th:first-child { border-radius: 2.5mm 0 0 0; width: 38%; }
+.fixes th:last-child { border-radius: 0 2.5mm 0 0; }
+.fixes td { padding: 2.3mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+.fixes tr { break-inside: avoid; }
+.fixes tr:nth-child(even) td { background: #FAFBFA; }
+.fixes td.p { font-weight: 700; color: var(--ink); }
+.see { display: inline-block; font-size: 7.8pt; font-weight: 700; color: var(--brass-deep); background: var(--brass-soft); padding: 0.3mm 2mm; border-radius: 9mm; white-space: nowrap; }
+
+/* Chapters */
+.ch-head { display: flex; gap: 5mm; align-items: center; background: linear-gradient(120deg, #0A241C, #12503B); color: #fff; border-radius: 5mm; padding: 6mm 7mm; margin-bottom: 6mm; }
+.ch-num { width: 17mm; height: 17mm; flex: none; border-radius: 4mm; background: var(--brass); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 19pt/1 "Manrope", sans-serif; }
+.ch-num small { font: 700 6pt "Manrope", "Hind Siliguri", sans-serif; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 0.8mm; }
+.lang-bn .ch-num small { text-transform: none; letter-spacing: 0; font-size: 7pt; }
+.ch-head h2 { font-size: 20pt; font-weight: 800; }
+.lang-bn .ch-head h2 { font-weight: 700; font-size: 19pt; }
+.ch-head p { margin: 1mm 0 0; color: #CFE0D7; font-size: 10pt; }
+.ch-head .b { color: var(--brass); }
+
+.block { display: grid; gap: 5mm 7mm; align-items: start; margin-bottom: 6mm; break-inside: avoid; }
+.block.shots-1 { grid-template-columns: minmax(0, 1fr) 62mm; }
+.block.shots-2 { grid-template-columns: minmax(0, 1fr) 104mm; }
+.block + .block { border-top: 1px dashed var(--line); padding-top: 6mm; }
+.extras { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3mm; }
+.shots { display: flex; gap: 4mm; justify-content: flex-end; }
+.phone { display: block; width: 50mm; border: 1.8mm solid #12201A; border-radius: 6mm; background: #fff; box-shadow: 0 6px 16px -6px rgba(10, 36, 28, .35); }
+.shots-1 .phone { width: 62mm; }
+
+.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+.steps li { counter-increment: s; position: relative; padding: 0 0 3.6mm 10mm; break-inside: avoid; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0.3mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: var(--mint-strong); color: var(--green); font: 800 8.5pt "Manrope", sans-serif; display: grid; place-items: center; }
+.steps h4 { font-size: 10.6pt; font-weight: 800; color: var(--ink); margin-bottom: 0.6mm; }
+.lang-bn .steps h4 { font-weight: 700; font-size: 11.2pt; }
+.steps p { margin: 0; color: #2A352F; }
+
+.admin { display: inline-block; font: 700 7.5pt "Manrope", "Hind Siliguri", sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--brass-deep); background: var(--brass-soft); padding: 0.8mm 2.6mm; border-radius: 9mm; margin-bottom: 3mm; }
+.lang-bn .admin { text-transform: none; letter-spacing: 0; font-size: 8.5pt; }
+
+.example { margin-top: 1mm; border: 1px solid #E8D9B5; background: var(--brass-soft); border-radius: 3.5mm; padding: 3mm 4mm; break-inside: avoid; }
+.ex-h { font-weight: 800; color: var(--brass-deep); font-size: 9pt; margin-bottom: 1.5mm; }
+.example table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+.example td { padding: 1.2mm 0; border-top: 1px solid #EADFC4; }
+.example tr:first-child td { border-top: 0; }
+.example td:first-child { color: var(--text-soft); width: 32%; }
+.example tr:last-child td { font-weight: 800; color: var(--ink); }
+
+.tip { margin-top: 2mm; background: var(--mint); border-radius: 3mm; padding: 2.6mm 4mm; font-size: 9pt; break-inside: avoid; }
+.tip b { color: var(--green); margin-right: 1mm; }
+
+.help { margin-top: 4mm; background: var(--ink); color: #DDE8E2; border-radius: 5mm; padding: 6mm 7mm; break-inside: avoid; }
+.help h3 { color: #fff; font-size: 14pt; margin-bottom: 2mm; }
+.help .b { color: var(--brass); }
+.help p { margin: 0; }
