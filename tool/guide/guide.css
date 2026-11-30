@@ -133,6 +133,19 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
 .tip { margin-top: 2mm; background: var(--mint); border-radius: 3mm; padding: 2.6mm 4mm; font-size: 9pt; break-inside: avoid; }
 .tip b { color: var(--green); margin-right: 1mm; }
 
+.chapter + .chapter { margin-top: 9mm; }
+.ch-head { break-after: avoid; break-inside: avoid; }
+.paths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.tg { font-size: 12pt; font-weight: 800; color: var(--green); margin: 5mm 0 2.5mm; padding-bottom: 1.5mm; border-bottom: 1.2px solid var(--mint-strong); break-after: avoid; }
+.lang-bn .tg { font-weight: 700; font-size: 12.5pt; }
+.qs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.6mm 4mm; }
+.q { background: var(--canvas); border: 1px solid var(--line); border-radius: 3mm; padding: 2.8mm 3.5mm; break-inside: avoid; }
+.q h4 { font-size: 9.6pt; font-weight: 800; color: var(--ink); margin-bottom: 0.8mm; }
+.lang-bn .q h4 { font-weight: 700; font-size: 10.2pt; }
+.q p { margin: 0; font-size: 9pt; color: #2A352F; line-height: 1.45; }
+.lang-bn .q p { font-size: 9.8pt; }
+
 .help { margin-top: 4mm; background: var(--ink); color: #DDE8E2; border-radius: 5mm; padding: 6mm 7mm; break-inside: avoid; }
 .help h3 { color: #fff; font-size: 14pt; margin-bottom: 2mm; }
 .help .b { color: var(--brass); }

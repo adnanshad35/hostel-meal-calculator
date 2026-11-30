@@ -8,6 +8,8 @@ It is built with Flutter and Firebase and runs on Android and in the browser. Th
 
 **[Download for Android](https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate.apk)** (64-bit, most phones) · **[32-bit for older phones](https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate-32bit.apk)** · **[Open the web version](https://hostelmate.web.app/app/)** · **[Website](https://hostelmate.web.app)**
 
+**User Guide (PDF):** **[English](https://hostelmate.web.app/guide/HostelMate-Guide.pdf)** · **[বাংলা](https://hostelmate.web.app/guide/HostelMate-Guide-Bangla.pdf)**
+
 Current version: **2.0.0**
 
 ### New in 2.0.0
@@ -65,7 +67,7 @@ Hostels often include people who will never install an app. An admin can add the
 
 ## Features
 
-The phone app has four tabs along the bottom: **Home**, **Meals**, **Expenses** and **Balance**. The website's [Guide](https://hostelmate.web.app/#guide) walks a new user from sign-up to settings.
+The phone app has four tabs along the bottom: **Home**, **Meals**, **Expenses** and **Balance**. The website's [Guide](https://hostelmate.web.app/#guide) walks a new user from sign-up to settings, and the full user guide, with screenshots and worked examples, is a PDF in [English](https://hostelmate.web.app/guide/HostelMate-Guide.pdf) and [Bangla](https://hostelmate.web.app/guide/HostelMate-Guide-Bangla.pdf).
 
 ### First steps
 
@@ -420,7 +422,11 @@ assets/fonts/                         Manrope
 test/                                 Unit and widget tests
 website/                              The landing page at hostelmate.web.app and its
                                       link preview image (og-image.png)
+website/guide/                        The user guide PDFs, English and Bangla
 tool/build_site.py                    Builds the website and web app for hosting
+tool/build_guide.py                   Builds the user guide PDFs with Chrome
+tool/guide/                           The guide's text (content.py), layout and
+                                      screenshots from a demo hostel
 firestore.rules                       Security rules
 ```
 
@@ -521,6 +527,14 @@ python tool/build_site.py
 firebase deploy --only hosting
 ```
 
+**User guide PDFs**
+
+After a change the guide should show, update `tool/guide/content.py` (and the screenshots in `tool/guide/shots/` if a screen changed), then rebuild and commit the PDFs before deploying the website. Screenshots come from a demo hostel only, with the hostel code, emails and phone numbers blurred.
+
+```bash
+python tool/build_guide.py
+```
+
 **Security rules**
 
 ```bash
@@ -535,7 +549,8 @@ firebase deploy --only firestore:rules
 - **Distributed outside the Play Store.** Users install from a link; Chrome holds the download until they choose **Download anyway**, and Android asks them to allow the install. The website explains both.
 - **Sign-in emails come from Firebase's address** (`noreply@…firebaseapp.com`), as email templates cannot be changed on this project yet. The Verify Email page says so.
 - **No automatic backups.** The project is on Firebase's free plan; a manual backup download is planned.
-- **English only.**
+- **English only.** The app is in English; the user guide is also in Bangla.
+- **Installs from before 16 October 2026 cannot update in place.** Versions up to 1.5.1 were signed with a different key, so Android shows "package conflicts with an existing package". Those phones uninstall HostelMate once and install the new version; their data is safe in Firestore. The website's FAQ explains this.
 
 ## Roadmap
 

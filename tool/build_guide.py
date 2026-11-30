@@ -84,19 +84,16 @@ def render(lang):
   <h1>{rich(t['title'])}</h1>
   <p class="cover-sub">{rich(t['subtitle'])}</p>
   <div class="cover-phones">
-    {phone('meals', lang)}{phone('home', lang)}{phone('balance_top', lang)}
+    {phone('expenses', lang)}{phone('balance_top', lang)}{phone('meals', lang)}
   </div>
   <div class="cover-foot"><span>{rich(t['edition'].format(v=content.VERSION))}</span><span>{t['web']}</span></div>
 </section>''')
 
-    # Contents and quick fixes.
+    # Contents and where to start.
+    titles = [tr(ch['title']) for ch in content.CHAPTERS] + [t['trouble']]
     items = ''.join(
-        f'<li><span class="n">{i}</span><span>{rich(tr(ch["title"]))}</span></li>'
-        for i, ch in enumerate(content.CHAPTERS, 1))
-    rows = ''
-    for problem, fix, chapter in content.QUICK_FIXES:
-        see = f'<span class="see">{t["see"]} {chapter}</span>' if chapter else ''
-        rows += f'<tr><td class="p">{rich(tr(problem))}</td><td>{rich(tr(fix))} {see}</td></tr>'
+        f'<li><span class="n">{i}</span><span>{rich(title)}</span></li>'
+        for i, title in enumerate(titles, 1))
     paths = ''.join(
         f'<div class="path"><h4>{rich(who)}</h4><p>{rich(what)}</p></div>' for who, what in t['paths'])
     parts.append(f'''
@@ -106,14 +103,9 @@ def render(lang):
   <h2 class="front-h">{t['start']}</h2>
   <div class="paths">{paths}</div>
   <p class="legend">{rich(t['legend'])}</p>
-</section>
-<section class="page">
-  <h2 class="front-h">{t['quick']}</h2>
-  <p class="lead">{rich(t['quick_lead'])}</p>
-  <table class="fixes"><thead><tr><th>{t['problem']}</th><th>{t['fix']}</th></tr></thead><tbody>{rows}</tbody></table>
 </section>''')
 
-    # Chapters.
+    # Chapters, one after another.
     for number, chapter in enumerate(content.CHAPTERS, 1):
         blocks = ''
         for block in chapter['blocks']:
@@ -122,24 +114,23 @@ def render(lang):
                 for title, text in block['steps'])
             admin = f'<span class="admin">{t["admins"]}</span>' if block.get('admin') else ''
             extra = ''
-            if block.get('example'):
-                example = block['example']
+            example = content.EXAMPLES.get(block.get('example'))
+            if example:
                 lines = ''.join(
                     f'<tr><td>{rich(tr(a))}</td><td>{rich(tr(b))}</td></tr>' for a, b in example['rows'])
                 extra += f'<div class="example"><div class="ex-h">{t["example"]} · {rich(tr(example["title"]))}</div><table>{lines}</table></div>'
             if block.get('tip'):
                 extra += f'<div class="tip"><b>{t["tip"]}</b> {rich(tr(block["tip"]))}</div>'
             shots = ''.join(phone(name, lang) for name in block['shots'])
-            count = len(block['shots'])
             extra = f'<div class="extras">{extra}</div>' if extra else ''
             blocks += f'''
-<div class="block shots-{count}">
+<div class="block shots-{len(block['shots'])}">
   <div class="text">{admin}<ol class="steps">{steps}</ol></div>
   <div class="shots">{shots}</div>
   {extra}
 </div>'''
         parts.append(f'''
-<section class="page chapter">
+<section class="chapter">
   <header class="ch-head">
     <div class="ch-num"><small>{t['chapter']}</small>{number}</div>
     <div><h2>{rich(tr(chapter['title']))}</h2><p>{rich(tr(chapter['intro']))}</p></div>
@@ -147,11 +138,23 @@ def render(lang):
   {blocks}
 </section>''')
 
-    # Back page help.
+    # Problems and fixes.
+    groups = ''
+    for name, items in content.TROUBLE:
+        cards = ''.join(
+            f'<div class="q"><h4>{rich(tr(q))}</h4><p>{rich(tr(a))}</p></div>' for q, a in items)
+        groups += f'<h3 class="tg">{rich(tr(name))}</h3><div class="qs">{cards}</div>'
     parts.append(f'''
-<section class="help">
-  <h3>{rich(t['help_title'])}</h3>
-  <p>{rich(t['help_text'])}</p>
+<section class="page trouble">
+  <header class="ch-head">
+    <div class="ch-num"><small>{t['chapter']}</small>{len(content.CHAPTERS) + 1}</div>
+    <div><h2>{rich(t['trouble'])}</h2><p>{rich(t['trouble_lead'])}</p></div>
+  </header>
+  {groups}
+  <div class="help">
+    <h3>{rich(t['help_title'])}</h3>
+    <p>{rich(t['help_text'])}</p>
+  </div>
 </section>''')
 
     with open(os.path.join(GUIDE, 'guide.css'), encoding='utf-8') as f:
