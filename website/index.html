@@ -520,19 +520,15 @@
 
     /* Get Started */
     .start { background: var(--paper); padding-top: 88px; }
-    .start-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+    .start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; max-width: 860px; margin: 0 auto; }
     .start-card { background: var(--canvas); border-radius: var(--radius); padding: 30px 28px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); }
     .start-card .ic { width: 48px; height: 48px; border-radius: 14px; background: var(--paper); color: var(--green); display: grid; place-items: center; }
     .start-card .ic svg { width: 24px; height: 24px; }
     .start-card h3 { font-size: 22px; margin: 4px 0 0; }
     .start-card p { margin: 0 0 6px; color: var(--ink-soft); font-size: 15.5px; flex: 1; }
     .start-card .btn { width: 100%; padding: 14px 20px; font-size: 16px; }
-    .start-card.guide { background: linear-gradient(150deg, var(--green-deep), var(--hero-end)); color: #fff; border-color: transparent; box-shadow: var(--shadow); transform: translateY(-8px); }
-    .start-card.guide .ic { background: rgba(205, 170, 99, .16); color: var(--brass); }
-    .start-card.guide p { color: rgba(255, 255, 255, .76); }
     .small-link { font-size: 14px; font-weight: 700; color: var(--green); text-align: center; text-decoration: none; }
     .small-link.plain { color: var(--ink-faint); font-weight: 600; }
-    .small-link.on-dark { color: var(--brass); }
     .folds { max-width: 860px; margin: 44px auto 0; }
     .folds details { background: var(--canvas); box-shadow: none; border: 1px solid var(--line); }
     .folds details[open] { background: var(--paper); box-shadow: var(--card-shadow); }
@@ -549,30 +545,35 @@
     .faq-more { margin: 22px 0 0; color: var(--ink-soft); }
     .faq-more a { color: var(--green); font-weight: 700; }
 
-    /* Videos */
-    .videos { color: #fff; background: radial-gradient(800px 420px at 90% 0%, rgba(205, 170, 99, .14), transparent 60%), linear-gradient(150deg, var(--green-deep), var(--green-mid) 60%, var(--hero-end)); }
-    .videos .kicker { color: var(--brass); }
-    .videos h2 { color: #fff; }
-    .videos .lead { color: rgba(255, 255, 255, .72); }
+    /* Tutorial */
+    .videos { background: var(--canvas); }
     .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-    .video { margin: 0; }
-    .video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #061A13; box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, .1); }
+    .video { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 26px; padding: 12px 12px 22px; box-shadow: var(--card-shadow); transition: transform .2s, box-shadow .2s; }
+    .video:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: var(--green-deep); }
     .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .video-play { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; background: #061A13; display: block; }
-    .video-play img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s, opacity .2s; opacity: .9; }
-    .video-play:hover img { transform: scale(1.03); opacity: 1; }
-    .video-play .play { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: var(--brass); color: var(--green-deep); display: grid; place-items: center; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, .6); transition: transform .15s; }
+    .video-play img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+    .video-play::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(6, 26, 19, .55)); }
+    .video-play:hover img { transform: scale(1.03); }
+    .video-play .play { position: absolute; z-index: 1; left: 50%; top: 50%; width: 78px; height: 78px; margin: -39px 0 0 -39px; border-radius: 50%; background: var(--brass); color: var(--green-deep); display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(255, 255, 255, .28), 0 16px 34px -10px rgba(0, 0, 0, .7); transition: transform .15s; }
     .video-play:hover .play { transform: scale(1.08); }
-    .video-play .play svg { width: 28px; height: 28px; margin-left: 4px; }
-    .video-soon { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .6); font-weight: 700; border: 1px dashed rgba(255, 255, 255, .2); border-radius: 18px; }
-    .video-soon small { display: block; font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, .45); margin-top: 4px; }
-    .video figcaption { margin-top: 16px; }
-    .video figcaption span { font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--brass); }
-    .video figcaption h3 { margin: 4px 0 0; font-size: 20px; color: #fff; }
-    .video figcaption p { margin: 4px 0 0; color: rgba(255, 255, 255, .66); font-size: 15px; }
+    .video-play .play svg { width: 30px; height: 30px; margin-left: 4px; }
+    .video figcaption { padding: 18px 12px 0; }
+    .video figcaption span { font-size: 12.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--brass-deep); }
+    .video figcaption h3 { margin: 4px 0 0; font-size: 20px; }
+    .video figcaption p { margin: 4px 0 0; color: var(--ink-soft); font-size: 15px; }
+    .guide-strip { margin-top: 24px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; padding: 24px 28px; border-radius: 24px; color: #fff; background: linear-gradient(150deg, var(--green-deep), var(--hero-end)); box-shadow: var(--shadow); }
+    .guide-strip .ic { width: 52px; height: 52px; border-radius: 15px; background: rgba(205, 170, 99, .16); color: var(--brass); display: grid; place-items: center; flex: none; }
+    .guide-strip .ic svg { width: 26px; height: 26px; }
+    .guide-strip > div { flex: 1 1 260px; }
+    .guide-strip h3 { margin: 0 0 2px; font-size: 20px; }
+    .guide-strip p { margin: 0; color: rgba(255, 255, 255, .72); font-size: 15.5px; }
+    .guide-strip .btns { display: flex; gap: 10px; flex-wrap: wrap; flex: 0 1 auto; }
+    .guide-strip .btn { padding: 13px 20px; font-size: 15.5px; }
 
     /* Community */
-    .community { padding-top: 0; }
+    .community { padding-bottom: 0; }
     .community-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 44px 48px; box-shadow: var(--card-shadow); }
     .community-card h2 { margin: 6px 0 10px; }
     .community-card .lead { margin: 0 0 24px; }
@@ -585,7 +586,7 @@
 
     /* Footer */
     footer { background: var(--green-deep); color: rgba(255, 255, 255, .66); padding: 56px 0 32px; font-size: 15px; }
-    .foot { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; padding-bottom: 36px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+    .foot { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; padding-bottom: 36px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
     .foot p { margin: 14px 0 0; max-width: 34ch; }
     .foot h4 { margin: 0 0 14px; color: #fff; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
     .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
@@ -595,6 +596,8 @@
     .base strong { color: #fff; }
     .base a { color: #fff; font-weight: 600; text-decoration: none; }
     .base a:hover { text-decoration: underline; }
+    .base-links { display: flex; gap: 20px; }
+    .foot ul { grid-template-columns: 1fr 1fr; column-gap: 32px; }
 
     /* Reveal on scroll */
     .reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
@@ -609,7 +612,7 @@
     }
 
     @media (max-width: 1020px) {
-      .nav-links, .nav-cta .btn-line { display: none; }
+      .nav-links { display: none; }
       .menu-btn { display: grid; }
       .nav-cta { margin-left: auto; }
     }
@@ -623,7 +626,8 @@
       .actions, .meta { justify-content: center; }
       .faq-grid { grid-template-columns: 1fr; }
       .start-grid { grid-template-columns: 1fr; }
-      .start-card.guide { transform: none; order: -1; }
+      .guide-strip { padding: 22px; }
+      .guide-strip .btns, .guide-strip .btn { flex: 1 1 auto; }
       .qr-row { flex-direction: column; align-items: flex-start; }
       .video-grid { grid-template-columns: 1fr; gap: 36px; }
       .community-card { grid-template-columns: 1fr; padding: 32px 24px; gap: 28px; }
@@ -668,15 +672,13 @@
     <div class="wrap">
       <a class="brand" href="#top"><img src="favicon.png" alt="HostelMate logo">HostelMate</a>
       <div class="nav-links">
-        <a href="#start">Get Started</a>
-        <a href="#videos">Videos</a>
+        <a href="#start">Installation</a>
+        <a href="#videos">Tutorial</a>
         <a href="#features">Features</a>
-        <a href="#faq">FAQ</a>
         <a href="#community">Community</a>
+        <a href="#faq">FAQ</a>
       </div>
       <div class="nav-cta">
-        <a class="btn btn-line" href="/app/">Web App</a>
-        <a class="btn btn-small" href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate.apk">Download</a>
         <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
@@ -684,12 +686,11 @@
     </div>
     <div class="menu" id="menu">
       <div class="wrap">
-        <a href="#start">Get Started</a>
-        <a href="#videos">Videos</a>
+        <a href="#start">Installation</a>
+        <a href="#videos">Tutorial</a>
         <a href="#features">Features</a>
-        <a href="#faq">FAQ</a>
         <a href="#community">Community</a>
-        <a href="/app/">Open the Web App</a>
+        <a href="#faq">FAQ</a>
       </div>
     </div>
     <div class="progress" id="progress"></div>
@@ -709,8 +710,7 @@
           </a>
           <a class="btn btn-ghost" href="/app/">Use It in Your Browser</a>
         </div>
-        <p class="alt-download">Older phone with 32-bit Android? <a href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate-32bit.apk">Get the 32-bit version</a></p>
-        <a class="hero-play" href="#videos"><span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg></span>Watch how it works</a>
+        <a class="hero-play" href="#videos"><span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg></span>Watch the tutorial</a>
 
         <div class="meta">
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>Free to download</span>
@@ -772,8 +772,8 @@
     <section class="start" id="start">
       <div class="wrap">
         <div class="head center reveal">
-          <span class="kicker">Get Started</span>
-          <h2>Install It, Read the Guide, Start Today</h2>
+          <span class="kicker">Installation</span>
+          <h2>Ready in a Minute</h2>
         </div>
 
         <div class="start-grid">
@@ -788,22 +788,7 @@
             <a class="small-link" href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate-32bit.apk">32-bit version for older phones</a>
           </div>
 
-          <div class="start-card guide reveal d1" id="guide-pdf">
-            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.500A2.500 2.500 0 016.500 3H20v15H6.500A2.500 2.500 0 004 20.500z"/><path d="M4 20.500A2.500 2.500 0 016.500 18H20v3H6.500A2.500 2.500 0 014 20.500z"/><path d="M8 7h8M8 11h6"/></svg></span>
-            <h3>User Guide</h3>
-            <p>Every screen step by step, with real screenshots and fixes for common problems.</p>
-            <a class="btn btn-primary" href="guide/HostelMate-Guide.pdf" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
-              Guide in English
-            </a>
-            <a class="btn btn-ghost" href="guide/HostelMate-Guide-Bangla.pdf" target="_blank" rel="noopener" lang="bn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
-              বাংলা গাইড
-            </a>
-            <a class="small-link on-dark" href="#videos">Or watch the video guide</a>
-          </div>
-
-          <div class="start-card reveal d2">
+          <div class="start-card reveal d1">
             <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8 20.500h8M12 16.500v4"/></svg></span>
             <h3>iPhone and Laptop</h3>
             <p>The web version, with the same account and the same hostel.</p>
@@ -844,9 +829,9 @@
     <section class="videos" id="videos">
       <div class="wrap" id="how">
         <div class="head center reveal">
-          <span class="kicker">How It Works</span>
-          <h2>Watch It Before You Start</h2>
-          <p class="lead">Two short videos take you from installing the app to the month-end balance.</p>
+          <span class="kicker">Tutorial</span>
+          <h2>Learn It in Two Short Videos</h2>
+          <p class="lead">From installing the app to the month-end balance. Prefer reading? The guide is just below.</p>
         </div>
 
         <div class="video-grid">
@@ -866,7 +851,10 @@
 
           <figure class="video reveal d1">
             <div class="video-frame">
-              <div class="video-soon"><div>Part 2 is coming soon<small>Meals, expenses and the balance</small></div></div>
+              <button class="video-play" type="button" data-video="h37wBjpuo_E" aria-label="Play Part 2: Meals, Expenses and the Balance">
+                <img src="https://i.ytimg.com/vi/h37wBjpuo_E/maxresdefault.jpg" alt="">
+                <span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg></span>
+              </button>
             </div>
             <figcaption>
               <span>Part 2</span>
@@ -874,6 +862,18 @@
               <p>Add meals and bazar, and read what each person pays or gets.</p>
             </figcaption>
           </figure>
+        </div>
+
+        <div class="guide-strip reveal" id="guide-pdf">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.500A2.500 2.500 0 016.500 3H20v15H6.500A2.500 2.500 0 004 20.500z"/><path d="M4 20.500A2.500 2.500 0 016.500 18H20v3H6.500A2.500 2.500 0 014 20.500z"/><path d="M8 7h8M8 11h6"/></svg></span>
+          <div>
+            <h3>User Guide (PDF)</h3>
+            <p>Every screen step by step, with real screenshots and fixes for common problems.</p>
+          </div>
+          <div class="btns">
+            <a class="btn btn-primary" href="guide/HostelMate-Guide.pdf" target="_blank" rel="noopener">English</a>
+            <a class="btn btn-ghost" href="guide/HostelMate-Guide-Bangla.pdf" target="_blank" rel="noopener" lang="bn">বাংলা গাইড</a>
+          </div>
         </div>
       </div>
     </section>
@@ -900,16 +900,16 @@
             </div>
           </div>
           <div class="feat reveal d1">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.500"/><path d="M8 8h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg></span>
+            <div><h3>Automatic Balance</h3><p>The meal rate and each member's Pay or Get, shared as a picture.</p></div>
+          </div>
+          <div class="feat reveal d2">
             <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 002 2v8M11 3v6M7 3v6"/><path d="M17 21V3c-2 1-3 4-3 7s1 3 3 3"/></svg></span>
             <div><h3>Meals in Seconds</h3><p>Each member adds their own. A meal plan fills in forgotten days.</p></div>
           </div>
-          <div class="feat reveal d2">
+          <div class="feat reveal d1">
             <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
             <div><h3>Shared Expenses</h3><p>Item, amount and who paid, on every phone at once.</p></div>
-          </div>
-          <div class="feat reveal d1">
-            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.500"/><path d="M8 8h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg></span>
-            <div><h3>Automatic Balance</h3><p>The meal rate and each member's Pay or Get, shared as a picture.</p></div>
           </div>
           <div class="feat reveal d2">
             <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6.500 9.500V20h11V9.500"/><path d="M10 20v-5h4v5"/></svg></span>
@@ -921,16 +921,41 @@
           <summary>See All Features</summary>
           <div class="more-feats">
             <div><b>Members Without the App</b><span>Admins add them by name and record for them.</span></div>
+            <div><b>Month Lock</b><span>Editable until the 7th of the next month.</span></div>
             <div><b>Extra Cost</b><span>One-off items shared equally; the payer gets it back.</span></div>
             <div><b>Who Shares</b><span>Leave a member out of rent or extra costs.</span></div>
-            <div><b>Month Lock</b><span>Editable until the 7th of the next month.</span></div>
-            <div><b>Month Trend</b><span>This month against last, day by day.</span></div>
             <div><b>Admin Controls</b><span>Permissions, duty roster and announcements.</span></div>
             <div><b>Notices</b><span>Announcements and away dates, under the bell.</span></div>
             <div><b>Private to Your Hostel</b><span>Only members see it; joining needs your code.</span></div>
             <div><b>Android and Web</b><span>One account on any device; the app updates itself.</span></div>
+            <div><b>Month Trend</b><span>This month against last, day by day.</span></div>
           </div>
         </details>
+      </div>
+    </section>
+
+    <section class="community" id="community">
+      <div class="wrap">
+        <div class="community-card reveal">
+          <div>
+            <span class="kicker">Community</span>
+            <h2>Join the HostelMate Community</h2>
+            <p class="lead">A WhatsApp group for everyone who uses HostelMate.</p>
+            <ul>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Ask a question and get help from other users</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Hear about new versions first</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Suggest features and report problems</li>
+            </ul>
+            <a class="btn btn-dark" href="https://chat.whatsapp.com/JoioKcJBaq52NABzf4K4sI" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500a8.500 8.500 0 01-12.400 7.500L3.500 20.500l1.500-4A8.500 8.500 0 1120 11.500z"/></svg>
+              Join on WhatsApp
+            </a>
+          </div>
+          <div class="community-qr">
+            <img src="qr-community.png" alt="QR code for the HostelMate Community WhatsApp group" width="188" height="188" loading="lazy">
+            <p>On a computer? Scan with your phone.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -998,35 +1023,11 @@
             <p>The Android app tells you when a new version is ready and installs it from inside the app. The web version is always up to date.</p>
           </details>
           </details>
-          <p class="faq-more">Still stuck? Read the <a href="guide/HostelMate-Guide.pdf">User Guide</a> (<a href="guide/HostelMate-Guide-Bangla.pdf" lang="bn">বাংলা</a>), watch the <a href="#videos">video guide</a>, or ask in the <a href="#community">HostelMate Community</a>.</p>
+          <p class="faq-more">Still stuck? Read the <a href="guide/HostelMate-Guide.pdf">User Guide</a> (<a href="guide/HostelMate-Guide-Bangla.pdf" lang="bn">বাংলা</a>), watch the <a href="#videos">tutorial</a>, or ask in the <a href="#community">HostelMate Community</a>.</p>
         </div>
       </div>
     </section>
 
-    <section class="community" id="community">
-      <div class="wrap">
-        <div class="community-card reveal">
-          <div>
-            <span class="kicker">Community</span>
-            <h2>Join the HostelMate Community</h2>
-            <p class="lead">A WhatsApp group for everyone who uses HostelMate.</p>
-            <ul>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Ask a question and get help from other users</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Hear about new versions first</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Suggest features and report problems</li>
-            </ul>
-            <a class="btn btn-dark" href="https://chat.whatsapp.com/JoioKcJBaq52NABzf4K4sI" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500a8.500 8.500 0 01-12.400 7.500L3.500 20.500l1.500-4A8.500 8.500 0 1120 11.500z"/></svg>
-              Join on WhatsApp
-            </a>
-          </div>
-          <div class="community-qr">
-            <img src="qr-community.png" alt="QR code for the HostelMate Community WhatsApp group" width="188" height="188" loading="lazy">
-            <p>On a computer? Scan with your phone.</p>
-          </div>
-        </div>
-      </div>
-    </section>
 
   </main>
 
@@ -1040,26 +1041,18 @@
         <div>
           <h4>Explore</h4>
           <ul>
-            <li><a href="#start">Get Started</a></li>
+            <li><a href="#start">Installation</a></li>
+            <li><a href="#videos">Tutorial</a></li>
             <li><a href="#features">Features</a></li>
-            <li><a href="guide/HostelMate-Guide.pdf">User Guide</a></li>
-            <li><a href="#videos">Video Guide</a></li>
+            <li><a href="https://chat.whatsapp.com/JoioKcJBaq52NABzf4K4sI" target="_blank" rel="noopener">Community</a></li>
             <li><a href="#faq">FAQ</a></li>
-            <li><a href="https://chat.whatsapp.com/JoioKcJBaq52NABzf4K4sI" target="_blank" rel="noopener">WhatsApp Community</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4>Get It</h4>
-          <ul>
-            <li><a href="/app/">Web App</a></li>
-            <li><a href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate.apk">Android App</a></li>
-            <li><a href="https://github.com/adnanshad35/hostel-meal-calculator">Source Code</a></li>
+            <li><a href="guide/HostelMate-Guide.pdf">User Guide</a></li>
           </ul>
         </div>
       </div>
       <div class="base">
         <span>Designed and built by <strong>Abu Adnan Shad</strong></span>
-        <a href="https://www.linkedin.com/in/abuadnanshad/">LinkedIn</a>
+        <span class="base-links"><a href="https://github.com/adnanshad35/hostel-meal-calculator">Source Code</a><a href="https://www.linkedin.com/in/abuadnanshad/">LinkedIn</a></span>
       </div>
     </div>
   </footer>
