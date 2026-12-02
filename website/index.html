@@ -559,8 +559,6 @@
     .video-play .play { position: absolute; z-index: 1; left: 50%; top: 50%; width: 78px; height: 78px; margin: -39px 0 0 -39px; border-radius: 50%; background: var(--brass); color: var(--green-deep); display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(255, 255, 255, .28), 0 16px 34px -10px rgba(0, 0, 0, .7); transition: transform .15s; }
     .video-play:hover .play { transform: scale(1.08); }
     .video-play .play svg { width: 30px; height: 30px; margin-left: 4px; }
-    .video-soon { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff; font-weight: 800; font-size: 18px; background: radial-gradient(420px 220px at 80% 0%, rgba(205, 170, 99, .22), transparent 60%), linear-gradient(150deg, var(--green-deep), var(--hero-end)); }
-    .video-soon small { display: block; font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, .6); margin-top: 4px; }
     .video figcaption { padding: 18px 12px 0; }
     .video figcaption span { font-size: 12.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--brass-deep); }
     .video figcaption h3 { margin: 4px 0 0; font-size: 20px; }
@@ -853,7 +851,10 @@
 
           <figure class="video reveal d1">
             <div class="video-frame">
-              <div class="video-soon"><div>Coming Soon<small>Part 2 is on its way</small></div></div>
+              <button class="video-play" type="button" data-video="h37wBjpuo_E" aria-label="Play Part 2: Meals, Expenses and the Balance">
+                <img src="https://i.ytimg.com/vi/h37wBjpuo_E/maxresdefault.jpg" alt="">
+                <span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg></span>
+              </button>
             </div>
             <figcaption>
               <span>Part 2</span>
