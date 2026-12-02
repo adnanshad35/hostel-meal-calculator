@@ -518,22 +518,50 @@
     details p { margin: 0 0 22px; color: var(--ink-soft); max-width: 60ch; }
     details a { color: var(--green); font-weight: 700; }
 
-    /* Get Started */
-    .start { background: var(--paper); padding-top: 88px; }
-    .start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; max-width: 860px; margin: 0 auto; }
-    .start-card { background: var(--canvas); border-radius: var(--radius); padding: 30px 28px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); }
-    .start-card .ic { width: 48px; height: 48px; border-radius: 14px; background: var(--paper); color: var(--green); display: grid; place-items: center; }
-    .start-card .ic svg { width: 24px; height: 24px; }
-    .start-card h3 { font-size: 22px; margin: 4px 0 0; }
-    .start-card p { margin: 0 0 6px; color: var(--ink-soft); font-size: 15.5px; flex: 1; }
-    .start-card .btn { width: 100%; padding: 14px 20px; font-size: 16px; }
-    .small-link { font-size: 14px; font-weight: 700; color: var(--green); text-align: center; text-decoration: none; }
-    .small-link.plain { color: var(--ink-faint); font-weight: 600; }
-    .folds { max-width: 860px; margin: 44px auto 0; }
-    .folds details { background: var(--canvas); box-shadow: none; border: 1px solid var(--line); }
-    .folds details[open] { background: var(--paper); box-shadow: var(--card-shadow); }
+    /* Installation */
+    .start { background: radial-gradient(640px 320px at 8% 0%, rgba(23, 107, 77, .12), transparent 65%), radial-gradient(640px 320px at 95% 100%, rgba(205, 170, 99, .2), transparent 65%), linear-gradient(180deg, #EAF2EC, var(--mint)); }
+    .start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; max-width: 940px; margin: 0 auto; }
+    .start-card { position: relative; background: var(--paper); border-radius: var(--radius); padding: 30px 28px 28px; display: flex; flex-direction: column; gap: 22px; border: 1px solid rgba(10, 36, 28, .06); box-shadow: 0 2px 4px rgba(10, 36, 28, .04), 0 24px 48px -24px rgba(10, 36, 28, .28); overflow: hidden; transition: transform .2s, box-shadow .2s; }
+    .start-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg, var(--green), #2E9470); }
+    .start-card.web::before { background: linear-gradient(90deg, var(--brass-deep), var(--brass)); }
+    .start-card:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(10, 36, 28, .04), 0 32px 60px -24px rgba(10, 36, 28, .36); }
+    .sc-top { display: flex; gap: 16px; align-items: center; }
+    .start-card .ic { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; flex: none; background: linear-gradient(150deg, var(--green-deep), var(--hero-end)); color: var(--brass); }
+    .start-card.web .ic { background: var(--brass-soft); color: var(--brass-deep); border: 1px solid #E9D9B4; }
+    .start-card .ic svg { width: 26px; height: 26px; }
+    .start-card h3 { font-size: 22px; margin: 0; }
+    .start-card .sc-top p { margin: 2px 0 0; color: var(--ink-soft); font-size: 14.5px; }
+    .dl-options { display: grid; gap: 12px; }
+    .dl-options { margin-top: auto; }
+    .dl { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 14px 18px; border-radius: 16px; text-decoration: none; text-align: left; font: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s, background .15s, border-color .15s; }
+    .dl:hover { transform: translateY(-2px); }
+    .dl-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+    .dl-ic svg { width: 20px; height: 20px; }
+    .dl-text { display: flex; flex-direction: column; min-width: 0; }
+    .dl-text b { font-size: 16.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dl-text small { font-size: 13px; font-weight: 600; line-height: 1.4; }
+    .dl.main { background: linear-gradient(150deg, var(--green-deep), var(--hero-end)); color: #fff; border: 1px solid transparent; box-shadow: 0 16px 30px -16px rgba(10, 36, 28, .85); }
+    .dl.main .dl-ic { background: var(--brass); color: var(--green-deep); }
+    .dl.main small { color: rgba(255, 255, 255, .66); }
+    .dl.alt { background: var(--paper); color: var(--green-deep); border: 1.5px solid #CFE0D6; }
+    .dl.alt:hover, .dl.alt[aria-expanded="true"] { border-color: var(--green); background: #F7FBF8; }
+    .dl.alt .dl-ic { background: var(--mint); color: var(--green); }
+    .dl.alt small { color: var(--ink-faint); }
+    .web .dl.alt { border-color: #E9D9B4; }
+    .web .dl.alt:hover, .web .dl.alt[aria-expanded="true"] { border-color: var(--brass); background: #FFFCF6; }
+    .web .dl.alt .dl-ic { background: var(--brass-soft); color: var(--brass-deep); }
+    .qr-dialog { border: 0; border-radius: 24px; padding: 34px 30px 28px; width: min(360px, calc(100% - 32px)); text-align: center; color: var(--ink); background: var(--paper); box-shadow: var(--shadow); }
+    .qr-dialog::backdrop { background: rgba(6, 26, 19, .55); backdrop-filter: blur(3px); }
+    .qr-dialog h3 { margin: 0 0 18px; font-size: 21px; }
+    .qr-dialog img { display: block; width: 220px; height: 220px; margin: 0 auto; padding: 10px; border-radius: 18px; border: 1px solid var(--line); background: #fff; }
+    .qr-dialog p { margin: 16px 0 0; color: var(--ink-soft); font-size: 15px; }
+    .qr-close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--canvas); color: var(--ink-soft); display: grid; place-items: center; cursor: pointer; }
+    .qr-close svg { width: 18px; height: 18px; }
+    .start-notes { list-style: none; margin: 34px auto 0; padding: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 28px; color: var(--ink-soft); font-size: 15px; font-weight: 600; }
+    .start-notes li { display: flex; align-items: center; gap: 8px; }
+    .start-notes svg { width: 18px; height: 18px; color: var(--green); }
     .steps { margin: 0 0 22px; padding-left: 22px; color: var(--ink-soft); display: grid; gap: 8px; }
-    .steps strong, .folds p strong { color: var(--green-deep); }
+    .steps strong { color: var(--green-deep); }
     .qr-row { display: flex; gap: 20px; align-items: center; padding-bottom: 22px; }
     .qr-row img { width: 132px; height: 132px; border-radius: 12px; background: #fff; padding: 6px; border: 1px solid var(--line); flex: none; }
     .qr-row p { margin: 0; }
@@ -626,7 +654,8 @@
       .actions, .meta { justify-content: center; }
       .faq-grid { grid-template-columns: 1fr; }
       .start-grid { grid-template-columns: 1fr; }
-      .guide-strip { padding: 22px; }
+      .start-card { padding: 26px 20px 22px; }
+        .guide-strip { padding: 22px; }
       .guide-strip .btns, .guide-strip .btn { flex: 1 1 auto; }
       .qr-row { flex-direction: column; align-items: flex-start; }
       .video-grid { grid-template-columns: 1fr; gap: 36px; }
@@ -774,57 +803,61 @@
         <div class="head center reveal">
           <span class="kicker">Installation</span>
           <h2>Ready in a Minute</h2>
+          <p class="lead">Free on Android, and in the browser on iPhone and laptop. One account works everywhere.</p>
         </div>
 
         <div class="start-grid">
-          <div class="start-card reveal">
-            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/></svg></span>
-            <h3>Android</h3>
-            <p>Free, about 22 MB, Android 7.0 or newer.</p>
-            <a class="btn btn-dark" href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate.apk">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
-              Download for Android
-            </a>
-            <a class="small-link" href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate-32bit.apk">32-bit version for older phones</a>
-          </div>
-
-          <div class="start-card reveal d1">
-            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8 20.500h8M12 16.500v4"/></svg></span>
-            <h3>iPhone and Laptop</h3>
-            <p>The web version, with the same account and the same hostel.</p>
-            <a class="btn btn-soft" href="/app/">Open the Web App</a>
-            <span class="small-link plain">No install needed</span>
-          </div>
-        </div>
-
-        <div class="folds reveal">
-          <details>
-            <summary>How do I install it on Android?</summary>
-            <ol class="steps">
-              <li>Tap <strong>Download for Android</strong> on your phone.</li>
-              <li>When the download finishes, open <strong>HostelMate.apk</strong>.</li>
-              <li>If your phone says it can't install from this source, tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong>, and go back.</li>
-              <li>Tap <strong>Install</strong>, then <strong>Open</strong>, and create your account.</li>
-            </ol>
-          </details>
-          <details>
-            <summary>The download looks stuck or blocked</summary>
-            <p>Open your browser's Downloads list. If HostelMate.apk shows a warning, choose <strong>Keep</strong> or <strong>Download anyway</strong>. If Play Protect asks, choose <strong>Install anyway</strong>. HostelMate is not on the Play Store yet, so Android warns about every app installed from a link.</p>
-          </details>
-          <details>
-            <summary>It says "package conflicts with an existing package"</summary>
-            <p>Your HostelMate was installed before 16 October and can't update to this version. Uninstall it (long-press the app icon, then <strong>Uninstall</strong>), install HostelMate.apk again and log in with the same email and password. Your meals, expenses and balances are saved online, so nothing is lost, and future updates install normally.</p>
-          </details>
-          <details>
-            <summary>On a computer? Open this page on your phone</summary>
-            <div class="qr-row">
-              <img src="qr.png" alt="QR code for hostelmate.web.app" width="132" height="132">
-              <p>Scan the code with your phone's camera to open hostelmate.web.app there, then tap Download for Android.</p>
+          <div class="start-card android reveal">
+            <div class="sc-top">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/></svg></span>
+              <div><h3>Android</h3><p>Free · Android 7.0 or newer</p></div>
             </div>
-          </details>
+            <div class="dl-options">
+              <a class="dl main" href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate.apk">
+                <span class="dl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></span>
+                <span class="dl-text"><b>Download for Android</b><small>Recommended for most phones</small></span>
+              </a>
+              <a class="dl alt" href="https://github.com/adnanshad35/hostel-meal-calculator/releases/latest/download/HostelMate-32bit.apk">
+                <span class="dl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></span>
+                <span class="dl-text"><b>Download 32-bit Version</b><small>Only for older 32-bit phones</small></span>
+              </a>
+            </div>
+          </div>
+
+          <div class="start-card web reveal d1">
+            <div class="sc-top">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8 20.500h8M12 16.500v4"/></svg></span>
+              <div><h3>iPhone and Laptop</h3><p>Free · No install needed</p></div>
+            </div>
+            <div class="dl-options">
+              <a class="dl main" href="/app/">
+                <span class="dl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></span>
+                <span class="dl-text"><b>Open the Web App</b><small>Safari, Chrome or any browser</small></span>
+              </a>
+              <button class="dl alt" type="button" id="qr-toggle" aria-haspopup="dialog">
+                <span class="dl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="3.500" width="6.500" height="6.500" rx="1.200"/><rect x="14" y="3.500" width="6.500" height="6.500" rx="1.200"/><rect x="3.500" y="14" width="6.500" height="6.500" rx="1.200"/><path d="M14 14h2.500v2.500H14zM18 18h2.500v2.500H18zM18 14h2.500M14 18v2.500"/></svg></span>
+                <span class="dl-text"><b>Open Scanner</b><small>Open it on your phone by QR</small></span>
+              </button>
+            </div>
+          </div>
         </div>
+
+        <ul class="start-notes reveal">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Free to download</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Your data is saved online</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Updates install from inside the app</li>
+        </ul>
       </div>
     </section>
+
+    <dialog class="qr-dialog" id="qr-dialog" aria-labelledby="qr-title">
+      <button class="qr-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <h3 id="qr-title">Scan to Open HostelMate</h3>
+      <img src="qr-app.png" alt="QR code for the HostelMate web app" width="220" height="220" loading="lazy">
+      <p>Point your phone's camera at the code. The web app opens there, ready to sign in.</p>
+    </dialog>
 
     <section class="videos" id="videos">
       <div class="wrap" id="how">
@@ -968,6 +1001,32 @@
         </div>
 
         <div class="reveal d1">
+          <p class="faq-group">Installation</p>
+          <details>
+            <summary>How do I install it on Android?</summary>
+            <ol class="steps">
+              <li>Tap <strong>Download for Android</strong> on your phone.</li>
+              <li>When the download finishes, open <strong>HostelMate.apk</strong>.</li>
+              <li>If your phone says it can't install from this source, tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong>, and go back.</li>
+              <li>Tap <strong>Install</strong>, then <strong>Open</strong>, and create your account.</li>
+            </ol>
+          </details>
+          <details>
+            <summary>The download looks stuck or blocked</summary>
+            <p>Open your browser's Downloads list. If HostelMate.apk shows a warning, choose <strong>Keep</strong> or <strong>Download anyway</strong>. If Play Protect asks, choose <strong>Install anyway</strong>. HostelMate is not on the Play Store yet, so Android warns about every app installed from a link.</p>
+          </details>
+          <details>
+            <summary>It says "package conflicts with an existing package"</summary>
+            <p>Your HostelMate was installed before 16 October and can't update to this version. Uninstall it (long-press the app icon, then <strong>Uninstall</strong>), install HostelMate.apk again and log in with the same email and password. Your meals, expenses and balances are saved online, so nothing is lost, and future updates install normally.</p>
+          </details>
+          <details>
+            <summary>On a computer? Open this page on your phone</summary>
+            <div class="qr-row">
+              <img src="qr.png" alt="QR code for hostelmate.web.app" width="132" height="132">
+              <p>Scan the code with your phone's camera to open hostelmate.web.app there, then tap Download for Android.</p>
+            </div>
+          </details>
+          <p class="faq-group">Using HostelMate</p>
           <details>
             <summary>What do Pay and Get mean?</summary>
             <p><strong>Pay</strong> is what you still owe the hostel; <strong>Get</strong> is what the hostel owes you. Your balance is what you paid minus your meals times the meal rate. Tap your name on the Balance page to see the working.</p>
@@ -984,16 +1043,16 @@
             <summary>Is it free?</summary>
             <p>Every new hostel is free for 7 days. After that, use the voucher code <strong>HOSTELMATE</strong> for 30 more days in Hostel Details → Activation → Apply Voucher. If activation ends, every record stays visible, but nothing new can be added until an admin activates it again.</p>
           </details>
-          <details>
-            <summary>Today's meal is grey and not in the total</summary>
-            <p>That is normal. Today's lunch counts from 11 AM and dinner from 3 PM, so you can still change them until then.</p>
-          </details>
+          <details class="more">
+            <summary>More Questions</summary>
           <details>
             <summary>Can I change a past day's meal?</summary>
             <p>Until the 7th of the next month, if your admins let members edit their entries. If they have switched that off, you can change today and later days, and an admin can open past days for you for one day.</p>
           </details>
-          <details class="more">
-            <summary>More Questions</summary>
+          <details>
+            <summary>Today's meal is grey and not in the total</summary>
+            <p>That is normal. Today's lunch counts from 11 AM and dinner from 3 PM, so you can still change them until then.</p>
+          </details>
           <details>
             <summary>Some days show "Auto"</summary>
             <p>Those days were counted from your Meal Plan because you did not enter a meal. Save a meal for that day to replace it.</p>
@@ -1052,7 +1111,7 @@
       </div>
       <div class="base">
         <span>Designed and built by <strong>Abu Adnan Shad</strong></span>
-        <span class="base-links"><a href="https://github.com/adnanshad35/hostel-meal-calculator">Source Code</a><a href="https://www.linkedin.com/in/abuadnanshad/">LinkedIn</a></span>
+        <span class="base-links"><a href="https://www.linkedin.com/in/abuadnanshad/">LinkedIn</a></span>
       </div>
     </div>
   </footer>
@@ -1118,6 +1177,19 @@
         button.replaceWith(frame);
       });
     });
+
+    // The QR code pop-up in the iPhone and Laptop card.
+    (function () {
+      var toggle = document.getElementById('qr-toggle');
+      var dialog = document.getElementById('qr-dialog');
+      if (!toggle || !dialog || !dialog.showModal) return;
+      toggle.addEventListener('click', function () { dialog.showModal(); });
+      dialog.querySelector('.qr-close').addEventListener('click', function () { dialog.close(); });
+      dialog.addEventListener('click', function (e) {
+        var r = dialog.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+      });
+    })();
 
     // The phone menu.
     (function () {
