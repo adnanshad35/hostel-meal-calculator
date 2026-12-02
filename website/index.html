@@ -696,6 +696,7 @@
     .start-card.guide p { color: rgba(255, 255, 255, .76); }
     .small-link { font-size: 14px; font-weight: 700; color: var(--green); text-align: center; text-decoration: none; }
     .small-link.plain { color: var(--ink-faint); font-weight: 600; }
+    .small-link.on-dark { color: var(--brass); }
     .folds { max-width: 860px; margin: 44px auto 0; }
     .folds details { background: var(--canvas); box-shadow: none; border: 1px solid var(--line); }
     .folds details[open] { background: var(--paper); box-shadow: var(--card-shadow); }
@@ -711,6 +712,40 @@
     .faq-group:first-child { margin-top: 0; }
     .faq-more { margin: 22px 0 0; color: var(--ink-soft); }
     .faq-more a { color: var(--green); font-weight: 700; }
+
+    /* Videos */
+    .videos { color: #fff; background: radial-gradient(800px 420px at 90% 0%, rgba(205, 170, 99, .14), transparent 60%), linear-gradient(150deg, var(--green-deep), var(--green-mid) 60%, var(--hero-end)); }
+    .videos .kicker { color: var(--brass); }
+    .videos h2 { color: #fff; }
+    .videos .lead { color: rgba(255, 255, 255, .72); }
+    .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .video { margin: 0; }
+    .video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #061A13; box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, .1); }
+    .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .video-play { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; background: #061A13; display: block; }
+    .video-play img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s, opacity .2s; opacity: .9; }
+    .video-play:hover img { transform: scale(1.03); opacity: 1; }
+    .video-play .play { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: var(--brass); color: var(--green-deep); display: grid; place-items: center; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, .6); transition: transform .15s; }
+    .video-play:hover .play { transform: scale(1.08); }
+    .video-play .play svg { width: 28px; height: 28px; margin-left: 4px; }
+    .video-soon { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .6); font-weight: 700; border: 1px dashed rgba(255, 255, 255, .2); border-radius: 18px; }
+    .video-soon small { display: block; font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, .45); margin-top: 4px; }
+    .video figcaption { margin-top: 16px; }
+    .video figcaption span { font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--brass); }
+    .video figcaption h3 { margin: 4px 0 0; font-size: 20px; color: #fff; }
+    .video figcaption p { margin: 4px 0 0; color: rgba(255, 255, 255, .66); font-size: 15px; }
+
+    /* Community */
+    .community { padding-top: 0; }
+    .community-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 44px 48px; box-shadow: var(--card-shadow); }
+    .community-card h2 { margin: 6px 0 10px; }
+    .community-card .lead { margin: 0 0 24px; }
+    .community-card ul { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 8px; color: var(--ink-soft); }
+    .community-card li { display: flex; gap: 10px; align-items: flex-start; }
+    .community-card li svg { width: 20px; height: 20px; flex: none; color: var(--green); margin-top: 3px; }
+    .community-qr { text-align: center; }
+    .community-qr img { width: 188px; height: 188px; border-radius: 16px; background: #fff; padding: 10px; border: 1px solid var(--line); box-shadow: var(--card-shadow); display: block; }
+    .community-qr p { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: var(--ink-faint); }
 
     /* Footer */
     footer { background: var(--green-deep); color: rgba(255, 255, 255, .66); padding: 56px 0 32px; font-size: 15px; }
@@ -754,6 +789,9 @@
       .start-grid { grid-template-columns: 1fr; }
       .start-card.guide { transform: none; order: -1; }
       .qr-row { flex-direction: column; align-items: flex-start; }
+      .video-grid { grid-template-columns: 1fr; gap: 36px; }
+      .community-card { grid-template-columns: 1fr; padding: 32px 24px; gap: 28px; }
+      .community-qr { display: none; }
       .feat-grid { grid-template-columns: 1fr 1fr; }
       .faq-grid { gap: 8px; }
       .faq-grid .head { position: static; margin-bottom: 28px; }
@@ -799,9 +837,11 @@
       <a class="brand" href="#top"><img src="favicon.png" alt="HostelMate logo">HostelMate</a>
       <div class="nav-links">
         <a href="#start">Get Started</a>
+        <a href="#videos">Videos</a>
         <a href="#features">Features</a>
         <a href="#how">How It Works</a>
         <a href="#faq">FAQ</a>
+        <a href="#community">Community</a>
       </div>
       <div class="nav-cta">
         <a class="btn btn-line" href="/app/">Web App</a>
@@ -816,7 +856,9 @@
         <a href="#start">Get Started</a>
         <a href="#features">Features</a>
         <a href="#how">How It Works</a>
+        <a href="#videos">Videos</a>
         <a href="#faq">FAQ</a>
+        <a href="#community">Community</a>
         <a href="/app/">Open the Web App</a>
       </div>
     </div>
@@ -927,6 +969,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
               বাংলা গাইড
             </a>
+            <a class="small-link on-dark" href="#videos">Or watch the video guide</a>
           </div>
 
           <div class="start-card reveal d2">
@@ -967,6 +1010,43 @@
               <p>Scan the code with your phone's camera to open hostelmate.web.app there, then tap Download for Android.</p>
             </div>
           </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="videos" id="videos">
+      <div class="wrap">
+        <div class="head center reveal">
+          <span class="kicker">Video Guide</span>
+          <h2>Watch It Before You Start</h2>
+          <p class="lead">Two short videos take you from installing the app to the month-end balance.</p>
+        </div>
+
+        <div class="video-grid">
+          <figure class="video reveal">
+            <div class="video-frame">
+              <button class="video-play" type="button" data-video="Lsek6uTpWhI" aria-label="Play Part 1: Install, Sign Up, Join and Members">
+                <img src="https://i.ytimg.com/vi/Lsek6uTpWhI/maxresdefault.jpg" alt="">
+                <span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg></span>
+              </button>
+            </div>
+            <figcaption>
+              <span>Part 1</span>
+              <h3>Install, Sign Up, Join and Members</h3>
+              <p>Get the app, create your account, and create or join your hostel.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="video reveal d1">
+            <div class="video-frame">
+              <div class="video-soon"><div>Part 2 is coming soon<small>Meals, expenses and the balance</small></div></div>
+            </div>
+            <figcaption>
+              <span>Part 2</span>
+              <h3>Meals, Expenses and the Balance</h3>
+              <p>Add meals and bazar, and read what each person pays or gets.</p>
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>
@@ -1256,7 +1336,32 @@
             <summary>It says "package conflicts with an existing package"</summary>
             <p>Your HostelMate was installed before 16 October and can't update to the new one. Uninstall it (long-press the app icon, then Uninstall), install HostelMate.apk again, and log in with the same email and password. Nothing is lost, and future updates install normally.</p>
           </details>
-          <p class="faq-more">Still stuck? Read the <a href="guide/HostelMate-Guide.pdf">User Guide</a> (<a href="guide/HostelMate-Guide-Bangla.pdf" lang="bn">বাংলা</a>), or send a message from the app with Request a Feature.</p>
+          <p class="faq-more">Still stuck? Read the <a href="guide/HostelMate-Guide.pdf">User Guide</a> (<a href="guide/HostelMate-Guide-Bangla.pdf" lang="bn">বাংলা</a>), watch the <a href="#videos">video guide</a>, or ask in the <a href="#community">HostelMate Community</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="community" id="community">
+      <div class="wrap">
+        <div class="community-card reveal">
+          <div>
+            <span class="kicker">Community</span>
+            <h2>Join the HostelMate Community</h2>
+            <p class="lead">A WhatsApp group for everyone who uses HostelMate.</p>
+            <ul>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Ask a question and get help from other users</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Hear about new versions first</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Suggest features and report problems</li>
+            </ul>
+            <a class="btn btn-dark" href="https://chat.whatsapp.com/JoioKcJBaq52NABzf4K4sI" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500a8.500 8.500 0 01-12.400 7.500L3.500 20.500l1.500-4A8.500 8.500 0 1120 11.500z"/></svg>
+              Join on WhatsApp
+            </a>
+          </div>
+          <div class="community-qr">
+            <img src="qr-community.png" alt="QR code for the HostelMate Community WhatsApp group" width="188" height="188" loading="lazy">
+            <p>On a computer? Scan with your phone.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -1277,7 +1382,9 @@
             <li><a href="#features">Features</a></li>
             <li><a href="#how">How It Works</a></li>
             <li><a href="guide/HostelMate-Guide.pdf">User Guide</a></li>
+            <li><a href="#videos">Video Guide</a></li>
             <li><a href="#faq">FAQ</a></li>
+            <li><a href="https://chat.whatsapp.com/JoioKcJBaq52NABzf4K4sI" target="_blank" rel="noopener">WhatsApp Community</a></li>
           </ul>
         </div>
         <div>
@@ -1344,6 +1451,19 @@
       }, { passive: true });
       update();
     })();
+
+    // Videos load YouTube only when someone presses play.
+    document.querySelectorAll('.video-play').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var frame = document.createElement('iframe');
+        frame.src = 'https://www.youtube-nocookie.com/embed/' + button.dataset.video + '?autoplay=1&rel=0&modestbranding=1';
+        frame.title = button.getAttribute('aria-label').replace(/^Play /, '');
+        frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        frame.referrerPolicy = 'strict-origin-when-cross-origin';
+        frame.allowFullscreen = true;
+        button.replaceWith(frame);
+      });
+    });
 
     // The phone menu.
     (function () {
